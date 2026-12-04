@@ -209,12 +209,14 @@
   </footer>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxzihGXU5He5cNbr2DL0ysv1-siNNRUb2ONbjZrCwspG8Y6hApWNkfu7fiA2Vnk6jMKnA/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyX2Rr1GDkFHPxUbn013U0ekAQoVYf0wRMDhvN2LFgb966zjkchGGDYcEE1hQGw0gew9Q/exec";
     const SISTEM_PASSWORD = "pssgcsmwpkl1799";
 
     let DB_PESILAT = [];
     let DB_TETAPAN = {};
     let PESILAT_TERPILIH = [];
+    let PILIHAN_STEP2_ICS = new Set();
+    let MODAL_TEMP_PESILAT = [];
     let CURRENT_SHEET_TITLE = "";
     let LAST_NOTIF_ID = null;
     let LANGKAH_SEMASA = 1;
@@ -340,9 +342,18 @@
       const searchInput = document.getElementById('searchPilihPesilatInput');
       if (searchInput) searchInput.value = '';
 
+      PILIHAN_STEP2_ICS = new Set(PESILAT_TERPILIH.map(p => String(p.ic)));
       renderSenaraiLangkah2();
       tunjukLangkah(2);
-      hantarLogPenguji();
+    }
+
+    function toggleChkStep2(ic, isChecked) {
+      const cleanId = String(ic);
+      if (isChecked) {
+        PILIHAN_STEP2_ICS.add(cleanId);
+      } else {
+        PILIHAN_STEP2_ICS.delete(cleanId);
+      }
     }
 
     function renderSenaraiLangkah2() {
@@ -355,7 +366,7 @@
         const padanCarian = !keyword ||
           p.nama.toLowerCase().includes(keyword) ||
           p.gelanggang.toLowerCase().includes(keyword) ||
-          p.ic.toLowerCase().includes(keyword);
+          String(p.ic).toLowerCase().includes(keyword);
         return samaPeringkat && padanCarian;
       });
 
@@ -363,10 +374,10 @@
         container.innerHTML = `<p class="text-center text-sm text-gray-500 py-4">${keyword ? 'Tiada pesilat sepadan dengan carian.' : 'Tiada pesilat ditemui untuk peringkat ini.'}</p>`;
       } else {
         container.innerHTML = tapisPesilat.map((p) => {
-          const isChecked = PESILAT_TERPILIH.some(pt => pt.ic === p.ic) ? 'checked' : '';
+          const isChecked = PILIHAN_STEP2_ICS.has(String(p.ic)) ? 'checked' : '';
           return `
             <label class="flex items-center gap-3 p-2.5 bg-white border rounded-lg hover:bg-amber-50 cursor-pointer transition">
-              <input type="checkbox" class="chkPesilat w-4 h-4 text-amber-600 rounded" value="${p.ic}" data-nama="${p.nama}" data-gelanggang="${p.gelanggang}" ${isChecked}>
+              <input type="checkbox" onchange="toggleChkStep2('${p.ic}', this.checked)" class="chkPesilat w-4 h-4 text-amber-600 rounded" value="${p.ic}" data-nama="${p.nama}" data-gelanggang="${p.gelanggang}" ${isChecked}>
               <div class="text-xs">
                 <div class="font-bold text-gray-800">${p.nama}</div>
                 <div class="text-gray-500">${p.gelanggang} | IC: ${p.ic}</div>
@@ -378,57 +389,39 @@
     }
 
     function tapisSenaraiLangkah2() {
-      const currentlyChecked = Array.from(document.querySelectorAll('.chkPesilat:checked')).map(c => ({
-        ic: c.value,
-        nama: c.getAttribute('data-nama'),
-        gelanggang: c.getAttribute('data-gelanggang')
-      }));
-
-      currentlyChecked.forEach(item => {
-        if (!PESILAT_TERPILIH.some(pt => pt.ic === item.ic)) {
-          PESILAT_TERPILIH.push({ ...item, starred: false });
-        }
-      });
-
       renderSenaraiLangkah2();
     }
 
     function toggleSemuaPesilat() {
       const chks = document.querySelectorAll('.chkPesilat');
       const allChecked = Array.from(chks).every(c => c.checked);
-      chks.forEach(c => c.checked = !allChecked);
+      chks.forEach(c => {
+        c.checked = !allChecked;
+        toggleChkStep2(c.value, c.checked);
+      });
     }
 
     async function ciptaSesiUjian() {
-      const visibleChks = Array.from(document.querySelectorAll('.chkPesilat'));
-      const visibleCheckedSet = new Set(visibleChks.filter(c => c.checked).map(c => c.value));
-      const visibleUncheckedSet = new Set(visibleChks.filter(c => !c.checked).map(c => c.value));
-
-      const mergedMap = new Map();
-      PESILAT_TERPILIH.forEach(p => {
-        if (!visibleUncheckedSet.has(p.ic)) {
-          mergedMap.set(p.ic, p);
-        }
-      });
-
-      visibleChks.filter(c => c.checked).forEach(c => {
-        if (!mergedMap.has(c.value)) {
-          mergedMap.set(c.value, {
-            ic: c.value,
-            nama: c.getAttribute('data-nama'),
-            gelanggang: c.getAttribute('data-gelanggang'),
-            starred: false
-          });
-        }
-      });
-
-      PESILAT_TERPILIH = Array.from(mergedMap.values());
-      if (PESILAT_TERPILIH.length === 0 && visibleCheckedSet.size === 0) {
+      if (PILIHAN_STEP2_ICS.size === 0) {
         return alert("Sila pilih sekurang-kurangnya seorang pesilat!");
       }
 
-      const penguji = document.getElementById('namaPenguji').value.trim();
       const tp = document.getElementById('pilihTaliPinggang').value;
+      const senaraiPeringkat = DB_PESILAT.filter(p => p.peringkat.toLowerCase() === tp.toLowerCase());
+      const dipilihDariDb = senaraiPeringkat.filter(p => PILIHAN_STEP2_ICS.has(String(p.ic)));
+
+      if (dipilihDariDb.length === 0) {
+        return alert("Sila pilih sekurang-kurangnya seorang pesilat!");
+      }
+
+      PESILAT_TERPILIH = dipilihDariDb.map(p => ({
+        ic: p.ic,
+        nama: p.nama,
+        gelanggang: p.gelanggang,
+        starred: false
+      }));
+
+      const penguji = document.getElementById('namaPenguji').value.trim();
       const kump = document.getElementById('kumpulanUjian').value;
       const kriteriaObj = DB_TETAPAN[tp] || { kriteria: ["Penilaian Umum"], markahMaks: [100] };
 
@@ -857,6 +850,7 @@
 
     function bukaModalPesilat() {
       document.getElementById('searchPesilatInput').value = '';
+      MODAL_TEMP_PESILAT = PESILAT_TERPILIH.map(p => ({ ...p }));
       tapisPesilatModal();
       document.getElementById('pesilatModal').classList.remove('hidden');
     }
@@ -874,7 +868,7 @@
         const samaPeringkat = p.peringkat.toLowerCase() === tp.toLowerCase();
         const padanCarian = p.nama.toLowerCase().includes(keyword) || 
                             p.gelanggang.toLowerCase().includes(keyword) || 
-                            p.ic.includes(keyword);
+                            String(p.ic).toLowerCase().includes(keyword);
         return samaPeringkat && padanCarian;
       });
 
@@ -884,12 +878,12 @@
       }
 
       container.innerHTML = senarai.map(p => {
-        const isSelected = PESILAT_TERPILIH.some(pt => pt.ic === p.ic);
+        const isSelected = MODAL_TEMP_PESILAT.some(pt => String(pt.ic) === String(p.ic));
 
         return `
           <div class="flex items-center justify-between p-2.5 bg-white border rounded-lg hover:bg-amber-50 gap-2">
             <label class="flex items-center gap-3 cursor-pointer flex-1">
-              <input type="checkbox" onchange="togglePilihPesilatModal('${p.ic}', '${p.nama}', '${p.gelanggang}', this.checked)" class="w-4 h-4 text-amber-600 rounded" ${isSelected ? 'checked' : ''}>
+              <input type="checkbox" onchange="togglePilihPesilatModal('${p.ic}', '${p.nama.replace(/'/g, "\\'")}', '${p.gelanggang.replace(/'/g, "\\'")}', this.checked)" class="w-4 h-4 text-amber-600 rounded" ${isSelected ? 'checked' : ''}>
               <div class="text-xs">
                 <div class="font-bold text-gray-800">${p.nama}</div>
                 <div class="text-gray-500">${p.gelanggang} | IC: ${p.ic}</div>
@@ -901,14 +895,15 @@
     }
 
     function togglePilihPesilatModal(ic, nama, gelanggang, isChecked) {
+      const cleanId = String(ic);
       if (isChecked) {
-        if (!PESILAT_TERPILIH.some(p => p.ic === ic)) {
+        if (!MODAL_TEMP_PESILAT.some(p => String(p.ic) === cleanId)) {
           const tp = document.getElementById('pilihTaliPinggang').value;
           const kriteriaObj = DB_TETAPAN[tp] || { kriteria: ["Penilaian Umum"], markahMaks: [100] };
           const emptyScores = new Array(kriteriaObj.kriteria.length).fill("");
 
-          PESILAT_TERPILIH.push({ 
-            ic, 
+          MODAL_TEMP_PESILAT.push({ 
+            ic: cleanId, 
             nama, 
             gelanggang, 
             starred: false,
@@ -917,18 +912,34 @@
           });
         }
       } else {
-        PESILAT_TERPILIH = PESILAT_TERPILIH.filter(p => p.ic !== ic);
+        MODAL_TEMP_PESILAT = MODAL_TEMP_PESILAT.filter(p => String(p.ic) !== cleanId);
       }
-      tapisPesilatModal();
     }
 
     function kemaskiniPesilatSesi() {
+      const markahSediaAda = {};
+      PESILAT_TERPILIH.forEach((p, idx) => {
+        const inputs = document.querySelectorAll(`.inputMarkah_${idx}`);
+        if (inputs.length > 0) {
+          markahSediaAda[String(p.ic)] = Array.from(inputs).map(i => i.value);
+        }
+      });
+
+      PESILAT_TERPILIH = MODAL_TEMP_PESILAT.map(p => {
+        const icKey = String(p.ic);
+        if (markahSediaAda[icKey]) {
+          return { ...p, markahArray: markahSediaAda[icKey] };
+        }
+        return p;
+      });
+
       const tp = document.getElementById('pilihTaliPinggang').value;
       const kriteriaObj = DB_TETAPAN[tp] || { kriteria: ["Penilaian Umum"], markahMaks: [100] };
       
       binaBorangMarkah(kriteriaObj);
       tutupModalPesilat();
       simpanSesiTempatan();
+      hantarLogPenguji();
     }
 
     function simpanSesiTempatan() {
@@ -991,7 +1002,10 @@
       }
     
       if (draft.kump) document.getElementById('kumpulanUjian').value = draft.kump;
-      if (draft.pesilat) PESILAT_TERPILIH = draft.pesilat;
+      if (draft.pesilat) {
+        PESILAT_TERPILIH = draft.pesilat;
+        PILIHAN_STEP2_ICS = new Set(PESILAT_TERPILIH.map(p => String(p.ic)));
+      }
       
       if (draft.sheetTitle) {
         CURRENT_SHEET_TITLE = draft.sheetTitle;
@@ -1073,6 +1087,8 @@
           step3EnteredAt = 0;
           
           PESILAT_TERPILIH = [];
+          PILIHAN_STEP2_ICS = new Set();
+          MODAL_TEMP_PESILAT = [];
           CURRENT_SHEET_TITLE = "";
           
           document.getElementById('namaPenguji').value = '';
@@ -1090,7 +1106,7 @@
           return;
         }
 
-        if (data.draftData && data.draftData.pesilat && data.draftData.pesilat.length > 0 && !CURRENT_SHEET_TITLE) {
+        if (LANGKAH_SEMASA === 3 && data.draftData && data.draftData.pesilat && data.draftData.pesilat.length > 0 && !CURRENT_SHEET_TITLE) {
           const draftPindahan = {
             langkah: 3,
             penguji: data.draftData.namaPenguji || data.draftData.penguji || '',
