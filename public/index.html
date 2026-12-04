@@ -67,21 +67,22 @@
 
   <!-- MODAL PENGURUSAN PESILAT -->
   <div id="pesilatModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4 hidden">
-    <div class="bg-white rounded-2xl p-4 sm:p-6 max-w-2xl w-full shadow-2xl space-y-2.5 max-h-[92dvh] flex flex-col overflow-hidden">
-      <div class="flex justify-between items-center border-b pb-2 flex-shrink-0">
-        <h3 class="text-base sm:text-lg font-bold text-slate-800">Tambah / Buang Pesilat Dalam Sesi</h3>
+    <div class="bg-white rounded-2xl p-3 sm:p-6 max-w-2xl w-full shadow-2xl space-y-2 max-h-[94dvh] flex flex-col overflow-hidden">
+      <div class="flex justify-between items-center border-b pb-1.5 flex-shrink-0">
+        <h3 class="text-sm sm:text-lg font-bold text-slate-800">Tambah / Buang Pesilat Dalam Sesi</h3>
         <button onclick="tutupModalPesilat()" class="text-gray-400 hover:text-gray-600 font-bold text-xl leading-none px-1">&times;</button>
       </div>
       
       <div class="flex-shrink-0">
-        <input type="text" id="searchPesilatInput" oninput="tapisPesilatModal()" placeholder="🔍 Cari Nama, Gelanggang atau No. IC..." class="w-full p-2 sm:p-2.5 border rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-sm">
+        <input type="text" id="searchPesilatInput" oninput="tapisPesilatModal()" placeholder="🔍 Cari Nama, Gelanggang atau No. IC..." class="w-full p-2 border rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-xs sm:text-sm">
       </div>
 
-      <div id="modalPesilatContainer" class="flex-1 min-h-[230px] sm:min-h-[260px] overflow-y-auto space-y-1 border rounded-xl p-2 bg-slate-50"></div>
+      <div id="modalPesilatContainer" class="flex-1 min-h-[100px] sm:min-h-[160px] overflow-y-auto space-y-1 border rounded-xl p-1.5 sm:p-2 bg-slate-50"></div>
 
-      <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2 pt-2 border-t flex-shrink-0 bg-white">
-        <span class="text-[11px] sm:text-xs text-gray-500">Tanda untuk tambah pesilat atau hilangkan tanda untuk buang dari sesi.</span>
-        <button onclick="kemaskiniPesilatSesi()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 sm:px-6 py-2.5 rounded-xl shadow transition text-xs sm:text-sm whitespace-nowrap flex-shrink-0">
+      <div class="flex flex-row justify-between items-center gap-2 pt-2 border-t flex-shrink-0 bg-white">
+        <span class="text-[10px] sm:text-xs text-gray-500 leading-tight hidden sm:inline">Tanda untuk tambah pesilat atau hilangkan tanda untuk buang dari sesi.</span>
+        <span class="text-[10px] text-gray-500 leading-tight sm:hidden">Tanda/buang pesilat</span>
+        <button onclick="kemaskiniPesilatSesi()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 sm:px-6 py-2 rounded-xl shadow transition text-xs whitespace-nowrap flex-shrink-0">
           Simpan & Kemaskini Borang
         </button>
       </div>
@@ -881,12 +882,12 @@
         const isSelected = MODAL_TEMP_PESILAT.some(pt => String(pt.ic) === String(p.ic));
 
         return `
-          <div class="flex items-center justify-between px-2.5 py-1.5 bg-white border rounded-lg hover:bg-amber-50 gap-2">
-            <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+          <div class="flex items-center justify-between px-2 py-1 bg-white border rounded-lg hover:bg-amber-50 gap-2">
+            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
               <input type="checkbox" onchange="togglePilihPesilatModal('${p.ic}', '${p.nama.replace(/'/g, "\\'")}', '${p.gelanggang.replace(/'/g, "\\'")}', this.checked)" class="w-4 h-4 text-amber-600 rounded flex-shrink-0" ${isSelected ? 'checked' : ''}>
               <div class="text-xs leading-tight min-w-0 flex-1">
                 <div class="font-bold text-gray-800 truncate">${p.nama}</div>
-                <div class="text-[11px] text-gray-500 truncate">${p.gelanggang} • IC: ${p.ic}</div>
+                <div class="text-[10px] sm:text-[11px] text-gray-500 truncate">${p.gelanggang} • IC: ${p.ic}</div>
               </div>
             </label>
           </div>
