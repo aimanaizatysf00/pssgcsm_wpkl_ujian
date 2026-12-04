@@ -18,9 +18,34 @@
     input[type=number] {
       -moz-appearance: textfield;
     }
+    .drag-over {
+      border-color: #f59e0b !important;
+      background-color: #fef3c7 !important;
+    }
   </style>
 </head>
 <body class="bg-slate-900 text-slate-800 min-h-screen font-sans flex flex-col justify-between">
+
+  <!-- SKRIN KUNCI / PASSWORD -->
+  <div id="authLockScreen" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border-t-8 border-amber-500 space-y-4">
+      <div class="text-center space-y-1">
+        <div class="text-3xl">🔐</div>
+        <h2 class="text-lg font-black text-slate-800">Akses Sistem Penguji</h2>
+        <p class="text-xs text-slate-500">Masukkan kata laluan untuk ke Tetapan Ujian & Penguji</p>
+      </div>
+      <form onsubmit="semakPassword(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kata Laluan</label>
+          <input type="password" id="inputPasswordSistem" required placeholder="Masukkan kata laluan..." class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-sm font-semibold">
+        </div>
+        <p id="authErrorMsg" class="text-xs text-red-600 font-semibold hidden">Kata laluan salah. Sila cuba lagi.</p>
+        <button type="submit" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-md transition text-sm">
+          Buka Sistem ➔
+        </button>
+      </form>
+    </div>
+  </div>
 
   <!-- OVERLAY LOADING GLOBAL -->
   <div id="loadingOverlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-white hidden">
@@ -181,6 +206,7 @@
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwvGVxEcKMjdrwlO9NK_wkns8sQ_PiKGraZTdMmXDuGV6LSRi2yD4JZD1IX-5kLrsb0mg/exec";
+    const SISTEM_PASSWORD = "pssgcsmwpkl1799";
 
     let DB_PESILAT = [];
     let DB_TETAPAN = {};
@@ -189,6 +215,9 @@
     let LAST_NOTIF_ID = null;
     let LANGKAH_SEMASA = 1;
     let autoSaveTimer = null;
+    let draggedPesilatIndex = null;
+    let touchDragIndex = null;
+    let step3EnteredAt = Number(localStorage.getItem('SILAT_STEP3_ENTERED_AT') || 0);
     
     let DEVICE_ID = localStorage.getItem('SILAT_DEV_ID');
     if (!DEVICE_ID) {
@@ -196,7 +225,27 @@
       localStorage.setItem('SILAT_DEV_ID', DEVICE_ID);
     }
 
+    function semakStatusAuth() {
+      const unlocked = localStorage.getItem('SILAT_AUTH_OK') === '1';
+      document.getElementById('authLockScreen').classList.toggle('hidden', unlocked);
+    }
+
+    function semakPassword(e) {
+      e.preventDefault();
+      const val = document.getElementById('inputPasswordSistem').value;
+      const errEl = document.getElementById('authErrorMsg');
+      if (val === SISTEM_PASSWORD) {
+        localStorage.setItem('SILAT_AUTH_OK', '1');
+        errEl.classList.add('hidden');
+        document.getElementById('inputPasswordSistem').value = '';
+        semakStatusAuth();
+      } else {
+        errEl.classList.remove('hidden');
+      }
+    }
+
     window.onload = async function() {
+      semakStatusAuth();
       document.getElementById('devIdTag').innerText = "ID: " + DEVICE_ID;
       await muatDataAwal();
       semakDanMuatDrafAutomatis();
@@ -260,8 +309,14 @@
       }
 
       if (no === 3) {
+        if (!step3EnteredAt) {
+          step3EnteredAt = Date.now();
+          localStorage.setItem('SILAT_STEP3_ENTERED_AT', String(step3EnteredAt));
+        }
         mulaAutoSave();
       } else {
+        step3EnteredAt = 0;
+        localStorage.removeItem('SILAT_STEP3_ENTERED_AT');
         hentikanAutoSave();
       }
 
@@ -380,24 +435,38 @@
       container.innerHTML = PESILAT_TERPILIH.map((p, pIdx) => {
         const isStarred = p.starred || false;
         return `
-        <div class="bg-slate-50 border rounded-xl p-3 shadow-sm hover:border-amber-400 transition flex items-center gap-3 w-full ${isStarred ? 'ring-2 ring-amber-400 bg-amber-50/40' : ''}" data-ic="${p.ic}" data-pidx="${pIdx}">
+        <div id="pesilatRow_${pIdx}"
+             draggable="true"
+             ondragstart="handleDragStart(event, ${pIdx})"
+             ondragover="handleDragOver(event, ${pIdx})"
+             ondragleave="handleDragLeave(event)"
+             ondrop="handleDrop(event, ${pIdx})"
+             ondragend="handleDragEnd(event)"
+             class="pesilat-row bg-slate-50 border rounded-xl p-3 shadow-sm hover:border-amber-400 transition flex items-center gap-3 w-full ${isStarred ? 'ring-2 ring-amber-400 bg-amber-50/40' : ''}" data-ic="${p.ic}" data-pidx="${pIdx}">
           
-          <div class="w-52 flex-shrink-0 border-r border-slate-200 pr-3 flex items-center justify-between text-xs">
-            <div class="space-y-1 pr-1 truncate">
-              <div class="flex items-center gap-1">
-                <button type="button" onclick="toggleStarPesilat(${pIdx})" class="text-base focus:outline-none transition transform hover:scale-110" title="${isStarred ? 'Buang Star' : 'Star Pesilat Cemerlang'}">
-                  ${isStarred ? '⭐' : '☆'}
-                </button>
-                <span class="font-black text-amber-600">#${pIdx + 1}</span>
-                <div class="font-bold text-gray-900 leading-tight truncate" title="${p.nama}">${p.nama}</div>
-              </div>
-              <div class="text-[11px] text-slate-600 font-mono font-semibold truncate">
-                ${p.ic}
-              </div>
-              <div>
-                <span class="bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded text-[10px] font-semibold inline-block truncate max-w-full">
-                  ${p.gelanggang}
-                </span>
+          <div class="w-64 flex-shrink-0 border-r border-slate-200 pr-3 flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-start gap-1.5 flex-1 min-w-0">
+              <span ontouchstart="handleTouchStart(event, ${pIdx})"
+                    ontouchmove="handleTouchMove(event)"
+                    ontouchend="handleTouchEnd(event)"
+                    class="cursor-grab active:cursor-grabbing text-slate-400 hover:text-amber-600 select-none text-base leading-none pt-0.5 flex-shrink-0 touch-none"
+                    title="Tarik ke atas atau bawah">⠿</span>
+              <div class="space-y-1 flex-1 min-w-0">
+                <div class="flex items-start gap-1">
+                  <button type="button" onclick="toggleStarPesilat(${pIdx})" class="text-base focus:outline-none transition transform hover:scale-110 flex-shrink-0" title="${isStarred ? 'Buang Star' : 'Star Pesilat Cemerlang'}">
+                    ${isStarred ? '⭐' : '☆'}
+                  </button>
+                  <span class="font-black text-amber-600 flex-shrink-0">#${pIdx + 1}</span>
+                  <div class="font-bold text-gray-900 leading-snug break-words">${p.nama}</div>
+                </div>
+                <div class="text-[11px] text-slate-600 font-mono font-semibold break-all">
+                  ${p.ic}
+                </div>
+                <div>
+                  <span class="bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded text-[10px] font-semibold inline-block break-words">
+                    ${p.gelanggang}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -450,6 +519,116 @@
       });
     }
 
+    function susunSemulaPesilat(fromIdx, toIdx) {
+      if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
+      if (fromIdx < 0 || fromIdx >= PESILAT_TERPILIH.length || toIdx < 0 || toIdx >= PESILAT_TERPILIH.length) return;
+
+      const tp = document.getElementById('pilihTaliPinggang').value;
+      const kriteriaObj = DB_TETAPAN[tp] || { kriteria: ["Penilaian Umum"], markahMaks: [100] };
+
+      const markahSimpanan = {};
+      PESILAT_TERPILIH.forEach((p, idx) => {
+        const inputs = document.querySelectorAll(`.inputMarkah_${idx}`);
+        if (inputs.length > 0) {
+          markahSimpanan[p.ic] = Array.from(inputs).map(i => i.value);
+        }
+      });
+
+      const [movedItem] = PESILAT_TERPILIH.splice(fromIdx, 1);
+      PESILAT_TERPILIH.splice(toIdx, 0, movedItem);
+
+      binaBorangMarkah(kriteriaObj);
+
+      PESILAT_TERPILIH.forEach((p, idx) => {
+        if (markahSimpanan[p.ic]) {
+          const inputs = document.querySelectorAll(`.inputMarkah_${idx}`);
+          inputs.forEach((inp, i) => {
+            if (markahSimpanan[p.ic][i] !== undefined) inputs[i].value = markahSimpanan[p.ic][i];
+          });
+          kiraJumlahPesilat(idx);
+        }
+      });
+
+      simpanSesiTempatan();
+      hantarLogPenguji();
+    }
+
+    function handleDragStart(e, pIdx) {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') {
+        e.preventDefault();
+        return;
+      }
+      draggedPesilatIndex = pIdx;
+      e.dataTransfer.effectAllowed = 'move';
+      e.currentTarget.classList.add('opacity-50');
+    }
+
+    function handleDragOver(e, pIdx) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      document.querySelectorAll('.pesilat-row').forEach(el => el.classList.remove('drag-over'));
+      if (draggedPesilatIndex !== null && draggedPesilatIndex !== pIdx) {
+        e.currentTarget.classList.add('drag-over');
+      }
+    }
+
+    function handleDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+
+    function handleDrop(e, targetIdx) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      if (draggedPesilatIndex !== null && draggedPesilatIndex !== targetIdx) {
+        susunSemulaPesilat(draggedPesilatIndex, targetIdx);
+      }
+      draggedPesilatIndex = null;
+    }
+
+    function handleDragEnd(e) {
+      e.currentTarget.classList.remove('opacity-50');
+      document.querySelectorAll('.pesilat-row').forEach(el => el.classList.remove('drag-over'));
+      draggedPesilatIndex = null;
+    }
+
+    function handleTouchStart(e, pIdx) {
+      touchDragIndex = pIdx;
+      const row = document.getElementById(`pesilatRow_${pIdx}`);
+      if (row) row.classList.add('opacity-70');
+    }
+
+    function handleTouchMove(e) {
+      if (touchDragIndex === null) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+      const rowUnder = elUnder ? elUnder.closest('.pesilat-row') : null;
+      document.querySelectorAll('.pesilat-row').forEach(el => el.classList.remove('drag-over'));
+      if (rowUnder && Number(rowUnder.dataset.pidx) !== touchDragIndex) {
+        rowUnder.classList.add('drag-over');
+      }
+    }
+
+    function handleTouchEnd(e) {
+      if (touchDragIndex === null) return;
+      const touch = e.changedTouches[0];
+      const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+      const rowUnder = elUnder ? elUnder.closest('.pesilat-row') : null;
+      const startIdx = touchDragIndex;
+
+      document.querySelectorAll('.pesilat-row').forEach(el => {
+        el.classList.remove('opacity-70', 'drag-over');
+      });
+      touchDragIndex = null;
+
+      if (rowUnder) {
+        const targetIdx = Number(rowUnder.dataset.pidx);
+        if (!isNaN(targetIdx) && targetIdx !== startIdx) {
+          susunSemulaPesilat(startIdx, targetIdx);
+        }
+      }
+    }
+
     function toggleStarPesilat(pIdx) {
       const isCurrentlyStarred = PESILAT_TERPILIH[pIdx].starred;
       
@@ -490,35 +669,7 @@
     function gerakPesilatLangkah3(index, arah) {
       const newIndex = index + arah;
       if (newIndex < 0 || newIndex >= PESILAT_TERPILIH.length) return;
-
-      const temp = PESILAT_TERPILIH[index];
-      PESILAT_TERPILIH[index] = PESILAT_TERPILIH[newIndex];
-      PESILAT_TERPILIH[newIndex] = temp;
-
-      const tp = document.getElementById('pilihTaliPinggang').value;
-      const kriteriaObj = DB_TETAPAN[tp] || { kriteria: ["Penilaian Umum"], markahMaks: [100] };
-
-      const markahSimpanan = {};
-      PESILAT_TERPILIH.forEach((p, idx) => {
-        const inputs = document.querySelectorAll(`.inputMarkah_${idx}`);
-        if (inputs.length > 0) {
-          markahSimpanan[p.ic] = Array.from(inputs).map(i => i.value);
-        }
-      });
-
-      binaBorangMarkah(kriteriaObj);
-
-      PESILAT_TERPILIH.forEach((p, idx) => {
-        if (markahSimpanan[p.ic]) {
-          const inputs = document.querySelectorAll(`.inputMarkah_${idx}`);
-          inputs.forEach((inp, i) => {
-            if (markahSimpanan[p.ic][i] !== undefined) inputs[i].value = markahSimpanan[p.ic][i];
-          });
-          kiraJumlahPesilat(idx);
-        }
-      });
-
-      simpanSesiTempatan();
+      susunSemulaPesilat(index, newIndex);
     }
 
     function semakDanKiraMarkah(inputEl, pIdx) {
@@ -700,7 +851,6 @@
     function togglePilihPesilatModal(ic, nama, gelanggang, isChecked) {
       if (isChecked) {
         if (!PESILAT_TERPILIH.some(p => p.ic === ic)) {
-          // Tambah pesilat baru dengan markah kosong supaya placeholder 0 jadi samar
           const tp = document.getElementById('pilihTaliPinggang').value;
           const kriteriaObj = DB_TETAPAN[tp] || { kriteria: ["Penilaian Umum"], markahMaks: [100] };
           const emptyScores = new Array(kriteriaObj.kriteria.length).fill("");
@@ -799,6 +949,10 @@
       const kriteriaObj = DB_TETAPAN[selectTp.value] || DB_TETAPAN[draft.tp] || { kriteria: ["Penilaian Umum"], markahMaks: [100] };
       
       if (draft.langkah === 3 || CURRENT_SHEET_TITLE) {
+        if (!step3EnteredAt) {
+          step3EnteredAt = Date.now();
+          localStorage.setItem('SILAT_STEP3_ENTERED_AT', String(step3EnteredAt));
+        }
         binaBorangMarkah(kriteriaObj);
         tunjukLangkah(3, false);
       } else if (draft.langkah === 2) {
@@ -861,6 +1015,9 @@
         
         if (data.forceReset || data.status === 'RESET_REQUESTED' || data.reset === true) {
           localStorage.removeItem('SILAT_DRAFT_SESSION');
+          localStorage.removeItem('SILAT_AUTH_OK');
+          localStorage.removeItem('SILAT_STEP3_ENTERED_AT');
+          step3EnteredAt = 0;
           
           PESILAT_TERPILIH = [];
           CURRENT_SHEET_TITLE = "";
@@ -876,6 +1033,7 @@
           if (senaraiContainer) senaraiContainer.innerHTML = '';
           
           tunjukLangkah(1, false);
+          semakStatusAuth();
           return;
         }
 
@@ -899,12 +1057,18 @@
         const dataN = await resN.json();
         
         if (dataN.success && dataN.notif && dataN.notif.message) {
-          const currentNotifId = dataN.notif.id || dataN.notif.message;
-          const closedNotifId = localStorage.getItem('CLOSED_NOTIF_ID');
+          const notifSentAt = Number(dataN.notif.sentAt || dataN.notif.id || 0);
+          const isInStep3 = LANGKAH_SEMASA === 3;
+          const wasAlreadyInStep3WhenSent = isInStep3 && step3EnteredAt > 0 && notifSentAt > 0 && step3EnteredAt <= notifSentAt;
 
-          if (currentNotifId !== closedNotifId) {
-            LAST_NOTIF_ID = currentNotifId;
-            paparNotif(dataN.notif.message);
+          if (wasAlreadyInStep3WhenSent) {
+            const currentNotifId = String(dataN.notif.id || dataN.notif.message);
+            const closedNotifId = localStorage.getItem('CLOSED_NOTIF_ID');
+
+            if (currentNotifId !== closedNotifId) {
+              LAST_NOTIF_ID = currentNotifId;
+              paparNotif(dataN.notif.message);
+            }
           }
         }
         await hantarLogPenguji();
