@@ -66,22 +66,22 @@
   </div>
 
   <!-- MODAL PENGURUSAN PESILAT -->
-  <div id="pesilatModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-2xl p-6 max-w-2xl w-full shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
-      <div class="flex justify-between items-center border-b pb-3">
-        <h3 class="text-lg font-bold text-slate-800">Tambah / Buang Pesilat Dalam Sesi</h3>
-        <button onclick="tutupModalPesilat()" class="text-gray-400 hover:text-gray-600 font-bold text-xl">&times;</button>
+  <div id="pesilatModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4 hidden">
+    <div class="bg-white rounded-2xl p-4 sm:p-6 max-w-2xl w-full shadow-2xl space-y-3 max-h-[90dvh] flex flex-col overflow-hidden">
+      <div class="flex justify-between items-center border-b pb-2.5 flex-shrink-0">
+        <h3 class="text-base sm:text-lg font-bold text-slate-800">Tambah / Buang Pesilat Dalam Sesi</h3>
+        <button onclick="tutupModalPesilat()" class="text-gray-400 hover:text-gray-600 font-bold text-xl leading-none px-1">&times;</button>
       </div>
       
-      <div>
-        <input type="text" id="searchPesilatInput" oninput="tapisPesilatModal()" placeholder="🔍 Cari Nama, Gelanggang atau No. IC..." class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-sm">
+      <div class="flex-shrink-0">
+        <input type="text" id="searchPesilatInput" oninput="tapisPesilatModal()" placeholder="🔍 Cari Nama, Gelanggang atau No. IC..." class="w-full p-2 sm:p-2.5 border rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-sm">
       </div>
 
-      <div id="modalPesilatContainer" class="flex-1 overflow-y-auto space-y-2 border rounded-xl p-3 bg-slate-50 min-h-[200px]"></div>
+      <div id="modalPesilatContainer" class="flex-1 min-h-0 overflow-y-auto space-y-2 border rounded-xl p-2.5 sm:p-3 bg-slate-50"></div>
 
-      <div class="flex justify-between items-center pt-2 border-t">
-        <span class="text-xs text-gray-500">Tanda untuk tambah pesilat atau hilangkan tanda untuk buang dari sesi.</span>
-        <button onclick="kemaskiniPesilatSesi()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-2.5 rounded-xl shadow transition text-sm">
+      <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2 pt-2.5 border-t flex-shrink-0 bg-white">
+        <span class="text-[11px] sm:text-xs text-gray-500">Tanda untuk tambah pesilat atau hilangkan tanda untuk buang dari sesi.</span>
+        <button onclick="kemaskiniPesilatSesi()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 sm:px-6 py-2.5 rounded-xl shadow transition text-xs sm:text-sm whitespace-nowrap flex-shrink-0">
           Simpan & Kemaskini Borang
         </button>
       </div>
@@ -149,12 +149,16 @@
 
     <!-- LANGKAH 2 -->
     <section id="step2" class="bg-white p-6 rounded-2xl shadow-xl space-y-5 border border-slate-200 hidden">
-      <div class="border-b pb-3 flex justify-between items-center">
+      <div class="border-b pb-3 flex justify-between items-center flex-wrap gap-2">
         <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
           <span class="bg-amber-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span> 
           Pilih Senarai Pesilat
         </h2>
         <span id="labelTaliPinggangDipilih" class="text-xs bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-full"></span>
+      </div>
+
+      <div>
+        <input type="text" id="searchPilihPesilatInput" oninput="tapisSenaraiLangkah2()" placeholder="🔍 Cari Nama, Gelanggang atau No. IC..." class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-sm">
       </div>
 
       <div class="space-y-3">
@@ -333,12 +337,30 @@
       }
 
       document.getElementById('labelTaliPinggangDipilih').innerText = tp + " (Kumpulan " + kump + ")";
-      
-      const tapisPesilat = DB_PESILAT.filter(p => p.peringkat.toLowerCase() === tp.toLowerCase());
+      const searchInput = document.getElementById('searchPilihPesilatInput');
+      if (searchInput) searchInput.value = '';
+
+      renderSenaraiLangkah2();
+      tunjukLangkah(2);
+      hantarLogPenguji();
+    }
+
+    function renderSenaraiLangkah2() {
+      const tp = document.getElementById('pilihTaliPinggang').value;
+      const keyword = (document.getElementById('searchPilihPesilatInput')?.value || '').toLowerCase().trim();
       const container = document.getElementById('senaraiPesilatContainer');
-      
+
+      const tapisPesilat = DB_PESILAT.filter(p => {
+        const samaPeringkat = p.peringkat.toLowerCase() === tp.toLowerCase();
+        const padanCarian = !keyword ||
+          p.nama.toLowerCase().includes(keyword) ||
+          p.gelanggang.toLowerCase().includes(keyword) ||
+          p.ic.toLowerCase().includes(keyword);
+        return samaPeringkat && padanCarian;
+      });
+
       if (tapisPesilat.length === 0) {
-        container.innerHTML = `<p class="text-center text-sm text-gray-500 py-4">Tiada pesilat ditemui untuk peringkat ini.</p>`;
+        container.innerHTML = `<p class="text-center text-sm text-gray-500 py-4">${keyword ? 'Tiada pesilat sepadan dengan carian.' : 'Tiada pesilat ditemui untuk peringkat ini.'}</p>`;
       } else {
         container.innerHTML = tapisPesilat.map((p) => {
           const isChecked = PESILAT_TERPILIH.some(pt => pt.ic === p.ic) ? 'checked' : '';
@@ -353,9 +375,22 @@
           `;
         }).join('');
       }
+    }
 
-      tunjukLangkah(2);
-      hantarLogPenguji();
+    function tapisSenaraiLangkah2() {
+      const currentlyChecked = Array.from(document.querySelectorAll('.chkPesilat:checked')).map(c => ({
+        ic: c.value,
+        nama: c.getAttribute('data-nama'),
+        gelanggang: c.getAttribute('data-gelanggang')
+      }));
+
+      currentlyChecked.forEach(item => {
+        if (!PESILAT_TERPILIH.some(pt => pt.ic === item.ic)) {
+          PESILAT_TERPILIH.push({ ...item, starred: false });
+        }
+      });
+
+      renderSenaraiLangkah2();
     }
 
     function toggleSemuaPesilat() {
@@ -365,15 +400,32 @@
     }
 
     async function ciptaSesiUjian() {
-      const chks = document.querySelectorAll('.chkPesilat:checked');
-      if (chks.length === 0) return alert("Sila pilih sekurang-kurangnya seorang pesilat!");
+      const visibleChks = Array.from(document.querySelectorAll('.chkPesilat'));
+      const visibleCheckedSet = new Set(visibleChks.filter(c => c.checked).map(c => c.value));
+      const visibleUncheckedSet = new Set(visibleChks.filter(c => !c.checked).map(c => c.value));
 
-      PESILAT_TERPILIH = Array.from(chks).map(c => ({
-        ic: c.value,
-        nama: c.getAttribute('data-nama'),
-        gelanggang: c.getAttribute('data-gelanggang'),
-        starred: false
-      }));
+      const mergedMap = new Map();
+      PESILAT_TERPILIH.forEach(p => {
+        if (!visibleUncheckedSet.has(p.ic)) {
+          mergedMap.set(p.ic, p);
+        }
+      });
+
+      visibleChks.filter(c => c.checked).forEach(c => {
+        if (!mergedMap.has(c.value)) {
+          mergedMap.set(c.value, {
+            ic: c.value,
+            nama: c.getAttribute('data-nama'),
+            gelanggang: c.getAttribute('data-gelanggang'),
+            starred: false
+          });
+        }
+      });
+
+      PESILAT_TERPILIH = Array.from(mergedMap.values());
+      if (PESILAT_TERPILIH.length === 0 && visibleCheckedSet.size === 0) {
+        return alert("Sila pilih sekurang-kurangnya seorang pesilat!");
+      }
 
       const penguji = document.getElementById('namaPenguji').value.trim();
       const tp = document.getElementById('pilihTaliPinggang').value;
@@ -956,6 +1008,7 @@
         binaBorangMarkah(kriteriaObj);
         tunjukLangkah(3, false);
       } else if (draft.langkah === 2) {
+        renderSenaraiLangkah2();
         tunjukLangkah(2, false);
       }
     
