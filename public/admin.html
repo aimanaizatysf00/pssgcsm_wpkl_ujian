@@ -30,7 +30,7 @@
     </div>
 
     <!-- BORANG HANTAR PENGUMUMAN / NOTIFIKASI -->
-    <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-amber-500 space-y-3">
+    <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-amber-500 space-y-4">
       <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
         <span>📢</span> Hantar Pengumuman Pop-Up Ke Penguji
       </h2>
@@ -39,6 +39,19 @@
         <button onclick="hantarNotif()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded text-sm transition whitespace-nowrap">
           Hantar
         </button>
+      </div>
+
+      <!-- LOG PENGUMUMAN -->
+      <div class="border-t pt-4 space-y-2">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-slate-700">📜 Log Pengumuman Dihantar</h3>
+          <button onclick="clearLogPengumuman()" class="bg-slate-200 hover:bg-red-600 hover:text-white text-slate-700 text-xs font-bold px-3 py-1 rounded transition">
+            🧹 Clear Log Pengumuman
+          </button>
+        </div>
+        <div id="logPengumumanContainer" class="max-h-48 overflow-y-auto space-y-1.5 bg-slate-50 border rounded-lg p-2.5 text-xs">
+          <div class="text-gray-400 italic">Memuatkan log pengumuman...</div>
+        </div>
       </div>
     </div>
 
@@ -106,9 +119,41 @@
             paparLog(data.logs);
             paparPesilatTerbaik(data.logs);
           }
+          paparLogPengumuman(data.notifLogs || []);
         }
       } catch (e) {
         console.error("Gagal muat log admin", e);
+      }
+    }
+
+    function paparLogPengumuman(notifLogs) {
+      const container = document.getElementById('logPengumumanContainer');
+      if (!Array.isArray(notifLogs) || notifLogs.length === 0) {
+        container.innerHTML = `<div class="text-gray-400 italic">Tiada log pengumuman direkodkan.</div>`;
+        return;
+      }
+
+      container.innerHTML = notifLogs.map((item, idx) => `
+        <div class="flex justify-between items-start gap-3 bg-white border rounded p-2">
+          <div class="font-medium text-slate-800 break-words flex-1">${idx + 1}. ${item.message}</div>
+          <div class="text-[11px] text-slate-400 font-mono whitespace-nowrap">${item.timeStr || '-'}</div>
+        </div>
+      `).join('');
+    }
+
+    async function clearLogPengumuman() {
+      if (!confirm("Pasti mahu mengosongkan semua log pengumuman?")) return;
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'clearNotifLogs' })
+        });
+        const result = await res.json();
+        if (result.success) {
+          muatLogAdmin();
+        }
+      } catch(e) {
+        alert("Gagal mengosongkan log pengumuman.");
       }
     }
 
@@ -286,17 +331,19 @@
     async function hantarNotif() {
       const mesej = document.getElementById('mesejNotif').value.trim();
       if (!mesej) return alert("Sila masukkan mesej.");
-      const uniqueNotifId = "NOTIF_" + Date.now();
+      const nowMs = Date.now();
+      const uniqueNotifId = "NOTIF_" + nowMs;
 
       try {
         const res = await fetch(APPS_SCRIPT_URL, {
           method: 'POST',
-          body: JSON.stringify({ action: 'sendNotif', message: mesej, id: uniqueNotifId })
+          body: JSON.stringify({ action: 'sendNotif', message: mesej, id: uniqueNotifId, sentAt: nowMs })
         });
         const result = await res.json();
         if (result.success) {
           alert("✅ Pengumuman berjaya dihantar.");
           document.getElementById('mesejNotif').value = "";
+          muatLogAdmin();
         }
       } catch(e) {
         alert("Gagal menghantar notifikasi.");
