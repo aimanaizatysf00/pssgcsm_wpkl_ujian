@@ -72,20 +72,19 @@
         <h3 class="text-sm sm:text-lg font-bold text-slate-800">Tambah / Buang Pesilat Dalam Sesi</h3>
         <button onclick="tutupModalPesilat()" class="text-gray-400 hover:text-gray-600 font-bold text-xl leading-none px-1">&times;</button>
       </div>
+
+      <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5 pb-1 border-b flex-shrink-0">
+        <span class="text-[10px] sm:text-xs text-gray-500 leading-tight">Tanda untuk tambah atau buang tanda untuk keluarkan dari sesi.</span>
+        <button onclick="kemaskiniPesilatSesi()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 sm:px-5 py-2 rounded-xl shadow transition text-xs whitespace-nowrap flex-shrink-0 self-end sm:self-auto">
+          Simpan & Kemaskini Borang
+        </button>
+      </div>
       
       <div class="flex-shrink-0">
         <input type="text" id="searchPesilatInput" oninput="tapisPesilatModal()" placeholder="🔍 Cari Nama, Gelanggang atau No. IC..." class="w-full p-2 border rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-xs sm:text-sm">
       </div>
 
-      <div id="modalPesilatContainer" class="flex-1 min-h-[100px] sm:min-h-[160px] overflow-y-auto space-y-1 border rounded-xl p-1.5 sm:p-2 bg-slate-50"></div>
-
-      <div class="flex flex-row justify-between items-center gap-2 pt-2 border-t flex-shrink-0 bg-white">
-        <span class="text-[10px] sm:text-xs text-gray-500 leading-tight hidden sm:inline">Tanda untuk tambah pesilat atau hilangkan tanda untuk buang dari sesi.</span>
-        <span class="text-[10px] text-gray-500 leading-tight sm:hidden">Tanda/buang pesilat</span>
-        <button onclick="kemaskiniPesilatSesi()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 sm:px-6 py-2 rounded-xl shadow transition text-xs whitespace-nowrap flex-shrink-0">
-          Simpan & Kemaskini Borang
-        </button>
-      </div>
+      <div id="modalPesilatContainer" class="flex-1 min-h-[120px] sm:min-h-[180px] overflow-y-auto space-y-1 border rounded-xl p-1.5 sm:p-2 bg-slate-50"></div>
     </div>
   </div>
 
@@ -158,6 +157,15 @@
         <span id="labelTaliPinggangDipilih" class="text-xs bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-full"></span>
       </div>
 
+      <div class="flex justify-between items-center gap-2">
+        <button onclick="tunjukLangkah(1)" class="bg-slate-300 hover:bg-slate-400 text-slate-800 font-bold px-4 py-2 rounded-xl transition text-xs sm:text-sm">
+          ⬅ Kembali
+        </button>
+        <button onclick="ciptaSesiUjian()" class="bg-green-600 hover:bg-green-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2 text-xs sm:text-sm">
+          Mula Penilaian ➔
+        </button>
+      </div>
+
       <div>
         <input type="text" id="searchPilihPesilatInput" oninput="tapisSenaraiLangkah2()" placeholder="🔍 Cari Nama, Gelanggang atau No. IC..." class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-sm">
       </div>
@@ -168,15 +176,6 @@
           <button onclick="toggleSemuaPesilat()" class="text-xs font-bold text-amber-600 hover:underline">Pilih Semua / Batal</button>
         </div>
         <div id="senaraiPesilatContainer" class="max-h-80 overflow-y-auto space-y-2 border rounded-xl p-3 bg-slate-50"></div>
-      </div>
-
-      <div class="flex justify-between pt-2">
-        <button onclick="tunjukLangkah(1)" class="bg-slate-300 hover:bg-slate-400 text-slate-800 font-bold px-5 py-2.5 rounded-xl transition text-sm">
-          ⬅ Kembali
-        </button>
-        <button onclick="ciptaSesiUjian()" class="bg-green-600 hover:bg-green-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2 text-sm">
-          Mula Penilaian ➔
-        </button>
       </div>
     </section>
 
