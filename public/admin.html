@@ -187,6 +187,114 @@
       return (sheetList || []).filter(name => String(name).trim().toLowerCase() !== "count");
     }
 
+    function pecahNilaiTetapan(nilai) {
+      if (Array.isArray(nilai)) {
+        return nilai.map(v => String(v ?? '').trim()).filter(Boolean);
+      }
+      return String(nilai ?? '')
+        .split(',')
+        .map(v => v.trim())
+        .filter(Boolean);
+    }
+
+    function susunDataTetapan(rawTetapan) {
+      const peta = {};
+      if (!rawTetapan || typeof rawTetapan !== 'object') return peta;
+
+      Object.keys(rawTetapan).forEach(namaTaliPinggang => {
+        const baris = rawTetapan[namaTaliPinggang] || {};
+        const senaraiKriteria = pecahNilaiTetapan(baris.kriteria ?? baris.Kriteria ?? []);
+        const senaraiMarkahRaw = pecahNilaiTetapan(baris.markahMaks ?? baris.markah ?? baris.Markah ?? []);
+
+        const senaraiMarkah = senaraiKriteria.map((_, i) => {
+          const angka = Number(senaraiMarkahRaw[i]);
+          return Number.isFinite(angka) && angka > 0 ? angka : 100;
+        });
+
+        peta[String(namaTaliPinggang).trim()] = {
+          kriteria: senaraiKriteria,
+          markahMaks: senaraiMarkah
+        };
+      });
+
+      return peta;
+    }
+
+    async function muatTetapanAdminJikaPerlu(paksaMuatSemula = false) {
+      if (!paksaMuatSemula && Object.keys(DB_TETAPAN_ADMIN).length > 0) return;
+      try {
+        const res = await fetch(APPS_SCRIPT_URL);
+        const data = await res.json();
+        if (data.success && data.tetapan) {
+          DB_TETAPAN_ADMIN = susunDataTetapan(data.tetapan);
+        }
+      } catch (e) {}
+    }
+
+    function normalisasiNama(teks) {
+      return String(teks || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function cariTetapanIkutTaliPinggang(sheetName, logsData = {}) {
+      const normSheet = normalisasiNama(sheetName);
+
+      // Utamakan tali pinggang yang sedang diuji oleh penguji pada helaian tersebut
+      for (const devId of Object.keys(logsData || {})) {
+        const logItem = logsData[devId] || {};
+        const logSheet = normalisasiNama(logItem.sheetTitle || '');
+        if (logSheet && normSheet && (normSheet === logSheet || normSheet.includes(logSheet) || logSheet.includes(normSheet))) {
+          const tpPenguji = String(logItem.peringkat || logItem.tp || '').trim();
+          if (tpPenguji && DB_TETAPAN_ADMIN[tpPenguji]) {
+            return { namaTp: tpPenguji, dataTp: DB_TETAPAN_ADMIN[tpPenguji] };
+          }
+        }
+      }
+
+      // Padankan dengan nama tali pinggang dalam tab Tetapan
+      let padanan = null;
+      let panjangTerbaik = 0;
+
+      for (const tpKey of Object.keys(DB_TETAPAN_ADMIN)) {
+        const normTp = normalisasiNama(tpKey);
+        if (!normTp) continue;
+        if (normSheet.includes(normTp) && normTp.length > panjangTerbaik) {
+          panjangTerbaik = normTp.length;
+          padanan = { namaTp: tpKey, dataTp: DB_TETAPAN_ADMIN[tpKey] };
+        }
+      }
+
+      return padanan;
+    }
+
+    function dapatkanMarkahMaksKriteria(sheetName, kriteriaArr, responseData, logsData = {}) {
+      const padanan = cariTetapanIkutTaliPinggang(sheetName, logsData);
+      const dataTp = padanan ? padanan.dataTp : null;
+
+      return kriteriaArr.map((kriteriaNama, idx) => {
+        if (dataTp) {
+          const idxKriteria = (dataTp.kriteria || []).findIndex(
+            k => normalisasiNama(k) === normalisasiNama(kriteriaNama)
+          );
+          if (idxKriteria !== -1 && dataTp.markahMaks[idxKriteria] !== undefined) {
+            return Number(dataTp.markahMaks[idxKriteria]) || 100;
+          }
+          if (dataTp.markahMaks[idx] !== undefined) {
+            return Number(dataTp.markahMaks[idx]) || 100;
+          }
+        }
+
+        if (Array.isArray(responseData?.markahMaks) && responseData.markahMaks[idx] !== undefined) {
+          return Number(responseData.markahMaks[idx]) || 100;
+        }
+
+        return 100;
+      });
+    }
+
     function semakStatusAuthAdmin() {
       const unlocked = sessionStorage.getItem('SILAT_ADMIN_AUTH_OK') === '1';
       document.getElementById('adminAuthLockScreen').classList.toggle('hidden', unlocked);
@@ -224,45 +332,6 @@
       }, 10000);
     };
 
-    async function muatTetapanAdminJikaPerlu() {
-      if (Object.keys(DB_TETAPAN_ADMIN).length > 0) return;
-      try {
-        const res = await fetch(APPS_SCRIPT_URL);
-        const data = await res.json();
-        if (data.success && data.tetapan) {
-          DB_TETAPAN_ADMIN = data.tetapan;
-        }
-      } catch (e) {}
-    }
-
-    function dapatkanMarkahMaksKriteria(sheetName, kriteriaArr, responseData) {
-      if (Array.isArray(responseData?.markahMaks) && responseData.markahMaks.length === kriteriaArr.length) {
-        return responseData.markahMaks.map(m => Number(m) || 100);
-      }
-
-      const upperSheet = String(sheetName || '').toUpperCase();
-      for (const tp of Object.keys(DB_TETAPAN_ADMIN)) {
-        if (upperSheet.includes(String(tp).toUpperCase())) {
-          const tetapanTp = DB_TETAPAN_ADMIN[tp] || {};
-          const senaraiKriteria = tetapanTp.kriteria || [];
-          const senaraiMaks = tetapanTp.markahMaks || [];
-
-          return kriteriaArr.map((k, idx) => {
-            const padanIdx = senaraiKriteria.findIndex(sk => String(sk).trim().toLowerCase() === String(k).trim().toLowerCase());
-            if (padanIdx !== -1 && senaraiMaks[padanIdx] !== undefined) {
-              return Number(senaraiMaks[padanIdx]) || 100;
-            }
-            if (senaraiMaks[idx] !== undefined) {
-              return Number(senaraiMaks[idx]) || 100;
-            }
-            return 100;
-          });
-        }
-      }
-
-      return kriteriaArr.map(() => 100);
-    }
-
     async function muatLogAdmin() {
       if (sessionStorage.getItem('SILAT_ADMIN_AUTH_OK') !== '1') return;
       try {
@@ -278,6 +347,11 @@
         const devKeys = Object.keys(logs);
         document.getElementById('statDeviceCount').innerText = devKeys.length;
         document.getElementById('statSheetCount').innerText = sheetList.length;
+        const statusEl = document.getElementById('statServerStatus');
+        if (statusEl) {
+          statusEl.innerText = "● Bersambung";
+          statusEl.className = "text-sm font-bold text-emerald-400 mt-2";
+        }
 
         isiDropdownSheetAdmin(sheetList);
         paparPesilatTerbaik(logs);
@@ -391,26 +465,43 @@
       document.getElementById('adminSelectedSheetLabel').innerText = sheetName;
 
       try {
-        await muatTetapanAdminJikaPerlu();
-        const res = await fetch(`${APPS_SCRIPT_URL}?action=getSheetDataDirect&sheetName=${encodeURIComponent(sheetName)}`);
-        const data = await res.json();
+        await muatTetapanAdminJikaPerlu(true);
+
+        const [sheetRes, logsRes] = await Promise.all([
+          fetch(`${APPS_SCRIPT_URL}?action=getSheetDataDirect&sheetName=${encodeURIComponent(sheetName)}`),
+          fetch(`${APPS_SCRIPT_URL}?action=getAdminLogs`)
+        ]);
+
+        const data = await sheetRes.json();
+        const logsData = await logsRes.json().catch(() => ({}));
+
         if (!data.success) {
           alert(data.message || "Gagal memuatkan data helaian.");
           return;
         }
 
-        ADMIN_CURRENT_KRITERIA = data.kriteriaActive || [];
-        ADMIN_CURRENT_MARKAH_MAKS = dapatkanMarkahMaksKriteria(sheetName, ADMIN_CURRENT_KRITERIA, data);
+        const padanan = cariTetapanIkutTaliPinggang(sheetName, logsData.logs || {});
+        ADMIN_CURRENT_KRITERIA = (padanan?.dataTp?.kriteria?.length > 0)
+          ? padanan.dataTp.kriteria
+          : (data.kriteriaActive || ["Penilaian Umum"]);
+
+        ADMIN_CURRENT_MARKAH_MAKS = dapatkanMarkahMaksKriteria(
+          sheetName,
+          ADMIN_CURRENT_KRITERIA,
+          data,
+          logsData.logs || {}
+        );
+
         ADMIN_CURRENT_PESILAT = (data.pesilat || []).map(p => {
-          const arr = ADMIN_CURRENT_KRITERIA.map((_, kIdx) => {
-            const raw = Array.isArray(p.markahArray) ? Number(p.markahArray[kIdx]) || 0 : 0;
-            const maxVal = ADMIN_CURRENT_MARKAH_MAKS[kIdx] || 100;
-            return Math.min(Math.max(0, raw), maxVal);
+          const markahTerhad = ADMIN_CURRENT_KRITERIA.map((_, kIdx) => {
+            const nilaiAsal = Array.isArray(p.markahArray) ? Number(p.markahArray[kIdx]) || 0 : 0;
+            const maksKriteria = ADMIN_CURRENT_MARKAH_MAKS[kIdx] || 100;
+            return Math.min(Math.max(0, nilaiAsal), maksKriteria);
           });
           return {
             ...p,
-            markahArray: arr,
-            jumlah: arr.reduce((a, b) => a + b, 0)
+            markahArray: markahTerhad,
+            jumlah: markahTerhad.reduce((a, b) => a + b, 0)
           };
         });
 
