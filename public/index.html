@@ -47,6 +47,48 @@
     </div>
   </div>
 
+  <!-- MODAL POP-UP SELESAI UJIAN & PENGESAHAN PASSWORD -->
+  <div id="selesaiUjianModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border-t-8 border-emerald-600 space-y-4">
+      <div id="selesaiStepConfirm" class="space-y-4 text-center">
+        <div class="text-3xl">✅</div>
+        <h3 class="text-lg font-black text-slate-800">Selesai Ujian?</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Adakah anda pasti penilaian bagi sesi ini telah selesai? Tekan <b>Okay</b> untuk meneruskan pengesahan kata laluan.
+        </p>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="tutupModalSelesaiUjian()" class="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs transition">
+            Batal
+          </button>
+          <button type="button" onclick="teruskanKePasswordSelesai()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow transition">
+            Okay
+          </button>
+        </div>
+      </div>
+
+      <form id="selesaiStepPassword" onsubmit="sahkanSelesaiUjian(event)" class="space-y-3 hidden">
+        <div class="text-center space-y-1">
+          <div class="text-2xl">🔐</div>
+          <h3 class="text-base font-black text-slate-800">Pengesahan Selesai Ujian</h3>
+          <p class="text-xs text-slate-500">Masukkan kata laluan sistem untuk mengesahkan sesi telah selesai.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kata Laluan</label>
+          <input type="password" id="inputPasswordSelesai" required placeholder="Masukkan kata laluan..." class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none text-sm font-semibold">
+        </div>
+        <p id="selesaiErrorMsg" class="text-xs text-red-600 font-semibold hidden">Kata laluan salah. Sila cuba lagi.</p>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="tutupModalSelesaiUjian()" class="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs transition">
+            Batal
+          </button>
+          <button type="submit" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow transition">
+            Sahkan Selesai
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- OVERLAY LOADING GLOBAL -->
   <div id="loadingOverlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-white hidden">
     <div class="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-4"></div>
@@ -197,6 +239,9 @@
           <button type="button" id="btnUrusPesilat" onclick="bukaModalPesilat()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow disabled:opacity-40 disabled:cursor-not-allowed">
             ➕/➖ Urus Pesilat
           </button>
+          <button type="button" onclick="bukaModalSelesaiUjian()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow">
+            ✅ Selesai Ujian
+          </button>
         </div>
       </div>
 
@@ -249,6 +294,72 @@
         semakStatusAuth();
       } else {
         errEl.classList.remove('hidden');
+      }
+    }
+
+    function bukaModalSelesaiUjian() {
+      document.getElementById('selesaiStepConfirm').classList.remove('hidden');
+      document.getElementById('selesaiStepPassword').classList.add('hidden');
+      document.getElementById('selesaiErrorMsg').classList.add('hidden');
+      document.getElementById('inputPasswordSelesai').value = '';
+      document.getElementById('selesaiUjianModal').classList.remove('hidden');
+    }
+
+    function teruskanKePasswordSelesai() {
+      document.getElementById('selesaiStepConfirm').classList.add('hidden');
+      document.getElementById('selesaiStepPassword').classList.remove('hidden');
+      document.getElementById('selesaiErrorMsg').classList.add('hidden');
+      document.getElementById('inputPasswordSelesai').value = '';
+      document.getElementById('inputPasswordSelesai').focus();
+    }
+
+    function tutupModalSelesaiUjian() {
+      document.getElementById('selesaiUjianModal').classList.add('hidden');
+      document.getElementById('selesaiErrorMsg').classList.add('hidden');
+      document.getElementById('inputPasswordSelesai').value = '';
+    }
+
+    async function sahkanSelesaiUjian(e) {
+      e.preventDefault();
+      const val = document.getElementById('inputPasswordSelesai').value;
+      const errEl = document.getElementById('selesaiErrorMsg');
+
+      if (val !== SISTEM_PASSWORD) {
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      tutupModalSelesaiUjian();
+      showLoading("Menamatkan Sesi Ujian...");
+
+      try {
+        localStorage.removeItem('SILAT_DRAFT_SESSION');
+        localStorage.removeItem('SILAT_STEP3_ENTERED_AT');
+        step3EnteredAt = 0;
+
+        PESILAT_TERPILIH = [];
+        PILIHAN_STEP2_ICS = new Set();
+        MODAL_TEMP_PESILAT = [];
+        CURRENT_SHEET_TITLE = "";
+        CURRENT_SHEET_VERSION = 0;
+        IS_EDIT_MODE = false;
+
+        document.getElementById('namaPenguji').value = '';
+        document.getElementById('pilihTaliPinggang').value = '';
+        document.getElementById('kumpulanUjian').value = '';
+        document.getElementById('infoSheetBorang').innerText = '';
+
+        const papanContainer = document.getElementById('papanPenilaianContainer');
+        if (papanContainer) papanContainer.innerHTML = '';
+
+        const senaraiContainer = document.getElementById('senaraiPesilatContainer');
+        if (senaraiContainer) senaraiContainer.innerHTML = '';
+
+        tunjukLangkah(1, false);
+        await hantarLogPenguji();
+      } finally {
+        hideLoading();
       }
     }
 
