@@ -210,6 +210,7 @@
         const item = logs[devId];
         const tp = String(item.peringkat || item.tp || '').trim();
         const penguji = item.penguji || 'Belum Key-in';
+        const kump = item.kumpulan ? `Kumpulan ${item.kumpulan}` : '-';
         const pesilatArr = item.pesilat || [];
 
         pesilatArr.forEach(p => {
@@ -217,7 +218,7 @@
             const key = tp.toLowerCase();
             if (!starredByPeringkat[key]) starredByPeringkat[key] = [];
             starredByPeringkat[key].push({
-              penguji: penguji,
+              pengujiKumpulan: `${penguji} (${kump})`,
               nama: p.nama || '-',
               ic: p.ic || '-',
               gelanggang: p.gelanggang || '-',
@@ -242,8 +243,8 @@
               : `<div class="space-y-2 max-h-44 overflow-y-auto pr-1">
                   ${senaraiBintang.map(b => `
                     <div class="bg-white border border-amber-200 rounded-lg p-2.5 text-xs space-y-1 shadow-sm">
-                      <div class="font-bold text-slate-900">⭐ ${b.nama}</div>
-                      <div class="text-[11px] text-slate-600"><span class="font-semibold">Penguji:</span> ${b.penguji}</div>
+                      <div class="font-black text-amber-800 border-b border-amber-100 pb-1">⭐ ${b.pengujiKumpulan}</div>
+                      <div class="text-[11px] text-slate-800"><span class="font-semibold">Nama Pesilat:</span> ${b.nama}</div>
                       <div class="text-[11px] text-slate-600 font-mono"><span class="font-sans font-semibold">No. IC:</span> ${b.ic}</div>
                       <div class="text-[11px] text-slate-600"><span class="font-semibold">Gelanggang:</span> ${b.gelanggang}</div>
                       <div class="text-[11px] font-black text-amber-700">Jumlah Markah: ${b.jumlah}</div>
