@@ -178,8 +178,10 @@
 
     let ADMIN_CURRENT_SHEET = "";
     let ADMIN_CURRENT_KRITERIA = [];
+    let ADMIN_CURRENT_MARKAH_MAKS = [];
     let ADMIN_CURRENT_PESILAT = [];
     let ADMIN_SHEET_HISTORY = [];
+    let DB_TETAPAN_ADMIN = {};
 
     function tapisSenaraiHelaian(sheetList) {
       return (sheetList || []).filter(name => String(name).trim().toLowerCase() !== "count");
@@ -222,9 +224,49 @@
       }, 10000);
     };
 
+    async function muatTetapanAdminJikaPerlu() {
+      if (Object.keys(DB_TETAPAN_ADMIN).length > 0) return;
+      try {
+        const res = await fetch(APPS_SCRIPT_URL);
+        const data = await res.json();
+        if (data.success && data.tetapan) {
+          DB_TETAPAN_ADMIN = data.tetapan;
+        }
+      } catch (e) {}
+    }
+
+    function dapatkanMarkahMaksKriteria(sheetName, kriteriaArr, responseData) {
+      if (Array.isArray(responseData?.markahMaks) && responseData.markahMaks.length === kriteriaArr.length) {
+        return responseData.markahMaks.map(m => Number(m) || 100);
+      }
+
+      const upperSheet = String(sheetName || '').toUpperCase();
+      for (const tp of Object.keys(DB_TETAPAN_ADMIN)) {
+        if (upperSheet.includes(String(tp).toUpperCase())) {
+          const tetapanTp = DB_TETAPAN_ADMIN[tp] || {};
+          const senaraiKriteria = tetapanTp.kriteria || [];
+          const senaraiMaks = tetapanTp.markahMaks || [];
+
+          return kriteriaArr.map((k, idx) => {
+            const padanIdx = senaraiKriteria.findIndex(sk => String(sk).trim().toLowerCase() === String(k).trim().toLowerCase());
+            if (padanIdx !== -1 && senaraiMaks[padanIdx] !== undefined) {
+              return Number(senaraiMaks[padanIdx]) || 100;
+            }
+            if (senaraiMaks[idx] !== undefined) {
+              return Number(senaraiMaks[idx]) || 100;
+            }
+            return 100;
+          });
+        }
+      }
+
+      return kriteriaArr.map(() => 100);
+    }
+
     async function muatLogAdmin() {
       if (sessionStorage.getItem('SILAT_ADMIN_AUTH_OK') !== '1') return;
       try {
+        await muatTetapanAdminJikaPerlu();
         const res = await fetch(`${APPS_SCRIPT_URL}?action=getAdminLogs`);
         const data = await res.json();
         if (!data.success) return;
@@ -349,6 +391,7 @@
       document.getElementById('adminSelectedSheetLabel').innerText = sheetName;
 
       try {
+        await muatTetapanAdminJikaPerlu();
         const res = await fetch(`${APPS_SCRIPT_URL}?action=getSheetDataDirect&sheetName=${encodeURIComponent(sheetName)}`);
         const data = await res.json();
         if (!data.success) {
@@ -357,7 +400,19 @@
         }
 
         ADMIN_CURRENT_KRITERIA = data.kriteriaActive || [];
-        ADMIN_CURRENT_PESILAT = data.pesilat || [];
+        ADMIN_CURRENT_MARKAH_MAKS = dapatkanMarkahMaksKriteria(sheetName, ADMIN_CURRENT_KRITERIA, data);
+        ADMIN_CURRENT_PESILAT = (data.pesilat || []).map(p => {
+          const arr = ADMIN_CURRENT_KRITERIA.map((_, kIdx) => {
+            const raw = Array.isArray(p.markahArray) ? Number(p.markahArray[kIdx]) || 0 : 0;
+            const maxVal = ADMIN_CURRENT_MARKAH_MAKS[kIdx] || 100;
+            return Math.min(Math.max(0, raw), maxVal);
+          });
+          return {
+            ...p,
+            markahArray: arr,
+            jumlah: arr.reduce((a, b) => a + b, 0)
+          };
+        });
 
         renderJadualEditorAdmin();
         editorBox.classList.remove('hidden');
@@ -378,7 +433,12 @@
           <th class="p-2.5">Nama Peserta</th>
           <th class="p-2.5">No. Kad Pengenalan</th>
           <th class="p-2.5">Gelanggang</th>
-          ${ADMIN_CURRENT_KRITERIA.map(k => `<th class="p-2.5 text-center">${k}</th>`).join('')}
+          ${ADMIN_CURRENT_KRITERIA.map((k, kIdx) => `
+            <th class="p-2.5 text-center">
+              <div>${k}</div>
+              <div class="text-[10px] font-normal text-amber-300">Maks: ${ADMIN_CURRENT_MARKAH_MAKS[kIdx] || 100}</div>
+            </th>
+          `).join('')}
           <th class="p-2.5 text-center bg-amber-600">Jumlah</th>
         </tr>
       `;
@@ -399,13 +459,16 @@
             <td class="p-2 font-bold text-slate-800">${p.nama}</td>
             <td class="p-2 font-mono text-slate-600">${p.ic}</td>
             <td class="p-2 text-slate-600">${p.gelanggang}</td>
-            ${ADMIN_CURRENT_KRITERIA.map((k, kIdx) => `
-              <td class="p-1.5 text-center">
-                <input type="number" min="0" value="${p.markahArray[kIdx] !== undefined ? p.markahArray[kIdx] : 0}"
-                       oninput="ubahMarkahAdmin(${idx}, ${kIdx}, this.value)"
-                       class="w-16 p-1 border rounded text-center font-bold focus:ring-2 focus:ring-amber-500 outline-none">
-              </td>
-            `).join('')}
+            ${ADMIN_CURRENT_KRITERIA.map((k, kIdx) => {
+              const maxVal = ADMIN_CURRENT_MARKAH_MAKS[kIdx] || 100;
+              return `
+                <td class="p-1.5 text-center">
+                  <input type="number" min="0" max="${maxVal}" value="${p.markahArray[kIdx] !== undefined ? p.markahArray[kIdx] : 0}"
+                         oninput="ubahMarkahAdmin(this, ${idx}, ${kIdx}, this.value)"
+                         class="w-16 p-1 border rounded text-center font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+                </td>
+              `;
+            }).join('')}
             <td id="adminJumlah_${idx}" class="p-2 text-center font-black text-amber-700 bg-amber-50">${total}</td>
           </tr>
         `;
@@ -419,8 +482,19 @@
       renderJadualEditorAdmin();
     }
 
-    function ubahMarkahAdmin(pIdx, kIdx, val) {
-      const num = Number(val) || 0;
+    function ubahMarkahAdmin(inputEl, pIdx, kIdx, val) {
+      const maxVal = ADMIN_CURRENT_MARKAH_MAKS[kIdx] || 100;
+      let num = Number(val) || 0;
+
+      if (num > maxVal) {
+        alert(`Markah maksimum bagi kriteria "${ADMIN_CURRENT_KRITERIA[kIdx] || 'ini'}" ialah ${maxVal}.`);
+        num = maxVal;
+        if (inputEl) inputEl.value = maxVal;
+      } else if (num < 0) {
+        num = 0;
+        if (inputEl) inputEl.value = 0;
+      }
+
       if (!ADMIN_CURRENT_PESILAT[pIdx].markahArray) ADMIN_CURRENT_PESILAT[pIdx].markahArray = [];
       ADMIN_CURRENT_PESILAT[pIdx].markahArray[kIdx] = num;
       const total = ADMIN_CURRENT_PESILAT[pIdx].markahArray.reduce((a, b) => a + (Number(b) || 0), 0);
