@@ -13,16 +13,13 @@
     <!-- HEADER ADMIN -->
     <header class="bg-gradient-to-r from-red-900 to-slate-900 text-white p-6 rounded-2xl shadow-2xl border border-red-800/50 flex flex-wrap justify-between items-center gap-4">
       <div>
-        <span class="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">Urus Setia / Admin</span>
+        <span class="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">Admin</span>
         <h1 class="text-2xl font-black text-white mt-1">PAPAN PEMUKA PEMANTAUAN UJIAN</h1>
         <p class="text-xs text-slate-300">Pantau peranti penguji secara langsung, kemas kini markah sheet & semak sejarah simpanan</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button onclick="muatLogAdmin()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 font-bold px-4 py-2 rounded-xl text-xs transition shadow">
           🔄 Segar Semula
-        </button>
-        <button onclick="resetSemuaPeranti()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow">
-          ⚠️ Reset Semua Sesi
         </button>
       </div>
     </header>
@@ -42,6 +39,21 @@
         <div id="statServerStatus" class="text-sm font-bold text-emerald-400 mt-2">● Bersambung</div>
       </div>
     </div>
+
+    <!-- PENGUMUMAN URUS SETIA -->
+    <section class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h2 class="text-base font-black text-slate-800">📢 Hantar Pengumuman ke Semua Peranti</h2>
+        <button onclick="kosongkanLogNotif()" class="text-xs text-red-600 hover:underline font-bold">Kosongkan Log</button>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input type="text" id="inputNotifAdmin" placeholder="Tulis mesej pengumuman kepada semua penguji..." class="flex-1 p-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-amber-500">
+        <button onclick="hantarNotifAdmin()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow transition">
+          Hantar Pengumuman
+        </button>
+      </div>
+      <div id="notifLogsContainer" class="space-y-1 max-h-32 overflow-y-auto text-xs text-slate-600"></div>
+    </section>
 
     <!-- BAHAGIAN EDIT MARKAH SHEET & SEJARAH (HISTORY) -->
     <section class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
@@ -86,26 +98,27 @@
       </div>
     </section>
 
-    <!-- PENGUMUMAN URUS SETIA -->
+    <!-- KOTAK PESILAT TERBAIK MENGIKUT TALI PINGGANG -->
     <section class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
       <div class="flex justify-between items-center border-b pb-2">
-        <h2 class="text-base font-black text-slate-800">📢 Hantar Pengumuman ke Semua Peranti</h2>
-        <button onclick="kosongkanLogNotif()" class="text-xs text-red-600 hover:underline font-bold">Kosongkan Log</button>
+        <div>
+          <h2 class="text-base font-black text-slate-800">⭐ Pesilat Terbaik Mengikut Tali Pinggang</h2>
+          <p class="text-xs text-slate-500">Memaparkan pesilat bertanda bintang (⭐) bagi setiap peringkat tali pinggang.</p>
+        </div>
       </div>
-      <div class="flex flex-col sm:flex-row gap-2">
-        <input type="text" id="inputNotifAdmin" placeholder="Tulis mesej pengumuman kepada semua penguji..." class="flex-1 p-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-amber-500">
-        <button onclick="hantarNotifAdmin()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow transition">
-          Hantar Pengumuman
-        </button>
-      </div>
-      <div id="notifLogsContainer" class="space-y-1 max-h-32 overflow-y-auto text-xs text-slate-600"></div>
+      <div id="pesilatTerbaikContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
     <!-- SENARAI LOG PERANTI PENGUJI -->
     <section class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
-      <div class="flex justify-between items-center border-b pb-2">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
         <h2 class="text-base font-black text-slate-800">📱 Status Peranti Penguji Langsung</h2>
-        <button onclick="padamSemuaLog()" class="text-xs text-red-600 hover:underline font-bold">Padam Semua Log</button>
+        <div class="flex items-center gap-3">
+          <button onclick="resetSemuaPeranti()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition shadow">
+            ⚠️ Reset Semua Sesi
+          </button>
+          <button onclick="padamSemuaLog()" class="text-xs text-red-600 hover:underline font-bold">Padam Semua Log</button>
+        </div>
       </div>
       <div id="deviceLogsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
@@ -128,6 +141,18 @@
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwsI5DClkOpN0im4aRJ7jDVeJABMV-0Ot9AIe9G7uz75jHAw0kpPqyMVQylhladj9OstA/exec";
+
+    const SENARAI_TALI_PINGGANG_LALAI = [
+      "Pra Awan Putih",
+      "Awan Putih Cula 1",
+      "Awan Putih Cula 2",
+      "Pelangi Hijau Cula 3",
+      "Pelangi Hijau Cula 4",
+      "Pra Pelangi Merah",
+      "Pelangi Merah Cula 1",
+      "Pelangi Merah Cula 2",
+      "Pelangi Merah Cula 3"
+    ];
 
     let ADMIN_CURRENT_SHEET = "";
     let ADMIN_CURRENT_KRITERIA = [];
@@ -154,12 +179,81 @@
         document.getElementById('statSheetCount').innerText = sheetList.length;
 
         isiDropdownSheetAdmin(sheetList);
+        paparPesilatTerbaik(logs);
         paparLogPeranti(logs, sheetList);
         paparLogNotif(notifLogs);
       } catch (e) {
         document.getElementById('statServerStatus').innerText = "● Ralat Sambungan";
         document.getElementById('statServerStatus').className = "text-sm font-bold text-red-400 mt-2";
       }
+    }
+
+    function paparPesilatTerbaik(logs) {
+      const container = document.getElementById('pesilatTerbaikContainer');
+      const senaraiPeringkat = [...SENARAI_TALI_PINGGANG_LALAI];
+
+      Object.keys(logs).forEach(devId => {
+        const item = logs[devId];
+        const tp = String(item.peringkat || item.tp || '').trim();
+        if (tp && tp !== 'Kosong / Reset' && tp !== 'Halaman Utama' && tp !== 'Dikembalikan ke Skrin Utama') {
+          const wujud = senaraiPeringkat.some(p => p.toLowerCase() === tp.toLowerCase());
+          if (!wujud) senaraiPeringkat.push(tp);
+        }
+      });
+
+      const starredByPeringkat = {};
+      senaraiPeringkat.forEach(tp => {
+        starredByPeringkat[tp.toLowerCase()] = [];
+      });
+
+      Object.keys(logs).forEach(devId => {
+        const item = logs[devId];
+        const tp = String(item.peringkat || item.tp || '').trim();
+        const penguji = item.penguji || 'Belum Key-in';
+        const pesilatArr = item.pesilat || [];
+
+        pesilatArr.forEach(p => {
+          if (p && p.starred) {
+            const key = tp.toLowerCase();
+            if (!starredByPeringkat[key]) starredByPeringkat[key] = [];
+            starredByPeringkat[key].push({
+              penguji: penguji,
+              nama: p.nama || '-',
+              ic: p.ic || '-',
+              gelanggang: p.gelanggang || '-',
+              jumlah: p.jumlah !== undefined ? p.jumlah : (Array.isArray(p.markahArray) ? p.markahArray.reduce((a, b) => a + (Number(b) || 0), 0) : 0)
+            });
+          }
+        });
+      });
+
+      container.innerHTML = senaraiPeringkat.map(tp => {
+        const senaraiBintang = starredByPeringkat[tp.toLowerCase()] || [];
+        return `
+          <div class="border rounded-xl p-3 bg-slate-50 space-y-2">
+            <div class="flex items-center justify-between border-b pb-1.5">
+              <span class="text-xs font-black text-slate-800">${tp}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${senaraiBintang.length > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-500'}">
+                ${senaraiBintang.length} ⭐
+              </span>
+            </div>
+            ${senaraiBintang.length === 0
+              ? `<p class="text-[11px] text-slate-400 italic py-2">Belum ada pesilat bertanda bintang.</p>`
+              : `<div class="space-y-2 max-h-44 overflow-y-auto pr-1">
+                  ${senaraiBintang.map(b => `
+                    <div class="bg-white border border-amber-200 rounded-lg p-2.5 text-xs space-y-1 shadow-sm">
+                      <div class="font-bold text-slate-900">⭐ ${b.nama}</div>
+                      <div class="text-[11px] text-slate-600"><span class="font-semibold">Penguji:</span> ${b.penguji}</div>
+                      <div class="text-[11px] text-slate-600 font-mono"><span class="font-sans font-semibold">No. IC:</span> ${b.ic}</div>
+                      <div class="text-[11px] text-slate-600"><span class="font-semibold">Gelanggang:</span> ${b.gelanggang}</div>
+                      <div class="text-[11px] font-black text-amber-700">Jumlah Markah: ${b.jumlah}</div>
+                    </div>
+                  `).join('')}
+                </div>`
+            }
+          </div>
+        `;
+      }).join('');
     }
 
     function isiDropdownSheetAdmin(sheetList) {
@@ -403,7 +497,20 @@
               </div>
             </div>
             <div class="text-[11px] text-slate-600 font-mono">Sheet: ${item.sheetTitle || '-'}</div>
-            <div class="text-[11px] text-slate-500">Pesilat (${pesilatArr.length}): ${pesilatArr.map(p => `${p.starred ? '⭐ ' : ''}${p.nama} (${p.jumlah || 0})`).join(', ') || '-'}</div>
+            <div class="space-y-1">
+              <div class="text-[11px] font-bold text-slate-700">Pesilat (${pesilatArr.length}):</div>
+              <div class="max-h-40 overflow-y-auto border rounded-lg bg-white divide-y divide-slate-100">
+                ${pesilatArr.length === 0
+                  ? `<div class="p-2 text-[11px] text-slate-400 italic">Tiada pesilat</div>`
+                  : pesilatArr.map((p, idx) => `
+                      <div class="px-2.5 py-1.5 text-[11px] flex justify-between items-center gap-2">
+                        <span class="font-semibold text-slate-800 truncate">${idx + 1}. ${p.starred ? '⭐ ' : ''}${p.nama}</span>
+                        <span class="font-mono font-bold text-amber-700 flex-shrink-0">${p.jumlah || 0}</span>
+                      </div>
+                    `).join('')
+                }
+              </div>
+            </div>
             <div class="text-[10px] text-slate-400">Kemas kini terakhir: ${item.lastUpdate || '-'}</div>
           </div>
         `;
