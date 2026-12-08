@@ -194,22 +194,13 @@
           <button type="button" id="btnSimpanAtas" onclick="simpanMarkah()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow hidden">
             💾 Simpan & Kunci
           </button>
-          <button onclick="bukaModalPesilat()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow">
+          <button type="button" id="btnUrusPesilat" onclick="bukaModalPesilat()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow disabled:opacity-40 disabled:cursor-not-allowed">
             ➕/➖ Urus Pesilat
           </button>
         </div>
       </div>
 
       <div id="papanPenilaianContainer" class="space-y-3 overflow-x-auto pb-4"></div>
-
-      <div class="flex justify-end pt-4 border-t gap-2">
-        <button type="button" id="btnEditBawah" onclick="aktifkanEditMarkah()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2 text-sm">
-          ✏️ Edit Markah
-        </button>
-        <button type="button" id="btnSimpanBawah" onclick="simpanMarkah()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2 text-sm hidden">
-          💾 Simpan & Kunci
-        </button>
-      </div>
     </section>
 
   </div>
@@ -362,11 +353,40 @@
         }
       });
 
+      const starBtns = document.querySelectorAll('.btn-star-pesilat');
+      starBtns.forEach(btn => {
+        btn.disabled = !IS_EDIT_MODE;
+        btn.classList.toggle('opacity-40', !IS_EDIT_MODE);
+        btn.classList.toggle('cursor-not-allowed', !IS_EDIT_MODE);
+      });
+
+      const moveBtns = document.querySelectorAll('.btn-gerak-pesilat');
+      moveBtns.forEach(btn => {
+        btn.disabled = !IS_EDIT_MODE;
+        btn.classList.toggle('opacity-40', !IS_EDIT_MODE);
+        btn.classList.toggle('cursor-not-allowed', !IS_EDIT_MODE);
+      });
+
+      const dragHandles = document.querySelectorAll('.drag-handle-pesilat');
+      dragHandles.forEach(h => {
+        h.classList.toggle('opacity-30', !IS_EDIT_MODE);
+        h.classList.toggle('cursor-not-allowed', !IS_EDIT_MODE);
+        h.classList.toggle('cursor-grab', IS_EDIT_MODE);
+      });
+
+      const rows = document.querySelectorAll('.pesilat-row');
+      rows.forEach(r => {
+        r.setAttribute('draggable', IS_EDIT_MODE ? 'true' : 'false');
+      });
+
+      const btnUrus = document.getElementById('btnUrusPesilat');
+      if (btnUrus) {
+        btnUrus.disabled = !IS_EDIT_MODE;
+      }
+
       const badge = document.getElementById('statusKunciMarkah');
       const btnEditAtas = document.getElementById('btnToggleEditMarkah');
       const btnSimpanAtas = document.getElementById('btnSimpanAtas');
-      const btnEditBawah = document.getElementById('btnEditBawah');
-      const btnSimpanBawah = document.getElementById('btnSimpanBawah');
 
       if (badge) {
         if (IS_EDIT_MODE) {
@@ -380,8 +400,6 @@
 
       if (btnEditAtas) btnEditAtas.classList.toggle('hidden', IS_EDIT_MODE);
       if (btnSimpanAtas) btnSimpanAtas.classList.toggle('hidden', !IS_EDIT_MODE);
-      if (btnEditBawah) btnEditBawah.classList.toggle('hidden', IS_EDIT_MODE);
-      if (btnSimpanBawah) btnSimpanBawah.classList.toggle('hidden', !IS_EDIT_MODE);
     }
 
     function keLangkah2() {
@@ -538,7 +556,7 @@
         const isStarred = p.starred || false;
         return `
         <div id="pesilatRow_${pIdx}"
-             draggable="true"
+             draggable="${IS_EDIT_MODE ? 'true' : 'false'}"
              ondragstart="handleDragStart(event, ${pIdx})"
              ondragover="handleDragOver(event, ${pIdx})"
              ondragleave="handleDragLeave(event)"
@@ -551,11 +569,11 @@
               <span ontouchstart="handleTouchStart(event, ${pIdx})"
                     ontouchmove="handleTouchMove(event)"
                     ontouchend="handleTouchEnd(event)"
-                    class="cursor-grab active:cursor-grabbing text-slate-400 hover:text-amber-600 select-none text-base leading-none pt-0.5 flex-shrink-0 touch-none"
+                    class="drag-handle-pesilat select-none text-base leading-none pt-0.5 flex-shrink-0 touch-none ${IS_EDIT_MODE ? 'cursor-grab active:cursor-grabbing text-slate-400 hover:text-amber-600' : 'opacity-30 cursor-not-allowed text-slate-400'}"
                     title="Tarik ke atas atau bawah">⠿</span>
               <div class="space-y-1 flex-1 min-w-0">
                 <div class="flex items-start gap-1">
-                  <button type="button" onclick="toggleStarPesilat(${pIdx})" class="text-base focus:outline-none transition transform hover:scale-110 flex-shrink-0" title="${isStarred ? 'Buang Star' : 'Star Pesilat Cemerlang'}">
+                  <button type="button" onclick="toggleStarPesilat(${pIdx})" ${IS_EDIT_MODE ? '' : 'disabled'} class="btn-star-pesilat text-base focus:outline-none transition transform hover:scale-110 flex-shrink-0 ${IS_EDIT_MODE ? '' : 'opacity-40 cursor-not-allowed'}" title="${isStarred ? 'Buang Star' : 'Star Pesilat Cemerlang'}">
                     ${isStarred ? '⭐' : '☆'}
                   </button>
                   <span class="font-black text-amber-600 flex-shrink-0">#${pIdx + 1}</span>
@@ -573,8 +591,8 @@
             </div>
 
             <div class="flex flex-col gap-1 flex-shrink-0">
-              <button type="button" onclick="gerakPesilatLangkah3(${pIdx}, -1)" class="bg-slate-200 hover:bg-amber-500 hover:text-white px-2 py-1 rounded text-xs font-bold transition shadow-sm" title="Alih Ke Atas">⬆</button>
-              <button type="button" onclick="gerakPesilatLangkah3(${pIdx}, 1)" class="bg-slate-200 hover:bg-amber-500 hover:text-white px-2 py-1 rounded text-xs font-bold transition shadow-sm" title="Alih Ke Bawah">⬇</button>
+              <button type="button" onclick="gerakPesilatLangkah3(${pIdx}, -1)" ${IS_EDIT_MODE ? '' : 'disabled'} class="btn-gerak-pesilat bg-slate-200 hover:bg-amber-500 hover:text-white px-2 py-1 rounded text-xs font-bold transition shadow-sm ${IS_EDIT_MODE ? '' : 'opacity-40 cursor-not-allowed'}" title="Alih Ke Atas">⬆</button>
+              <button type="button" onclick="gerakPesilatLangkah3(${pIdx}, 1)" ${IS_EDIT_MODE ? '' : 'disabled'} class="btn-gerak-pesilat bg-slate-200 hover:bg-amber-500 hover:text-white px-2 py-1 rounded text-xs font-bold transition shadow-sm ${IS_EDIT_MODE ? '' : 'opacity-40 cursor-not-allowed'}" title="Alih Ke Bawah">⬇</button>
             </div>
           </div>
 
@@ -625,6 +643,7 @@
     }
 
     function susunSemulaPesilat(fromIdx, toIdx) {
+      if (!IS_EDIT_MODE) return;
       if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
       if (fromIdx < 0 || fromIdx >= PESILAT_TERPILIH.length || toIdx < 0 || toIdx >= PESILAT_TERPILIH.length) return;
 
@@ -659,7 +678,7 @@
     }
 
     function handleDragStart(e, pIdx) {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') {
+      if (!IS_EDIT_MODE || e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') {
         e.preventDefault();
         return;
       }
@@ -669,6 +688,7 @@
     }
 
     function handleDragOver(e, pIdx) {
+      if (!IS_EDIT_MODE) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
       document.querySelectorAll('.pesilat-row').forEach(el => el.classList.remove('drag-over'));
@@ -682,6 +702,7 @@
     }
 
     function handleDrop(e, targetIdx) {
+      if (!IS_EDIT_MODE) return;
       e.preventDefault();
       e.currentTarget.classList.remove('drag-over');
       if (draggedPesilatIndex !== null && draggedPesilatIndex !== targetIdx) {
@@ -697,13 +718,14 @@
     }
 
     function handleTouchStart(e, pIdx) {
+      if (!IS_EDIT_MODE) return;
       touchDragIndex = pIdx;
       const row = document.getElementById(`pesilatRow_${pIdx}`);
       if (row) row.classList.add('opacity-70');
     }
 
     function handleTouchMove(e) {
-      if (touchDragIndex === null) return;
+      if (!IS_EDIT_MODE || touchDragIndex === null) return;
       e.preventDefault();
       const touch = e.touches[0];
       const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
@@ -715,7 +737,7 @@
     }
 
     function handleTouchEnd(e) {
-      if (touchDragIndex === null) return;
+      if (!IS_EDIT_MODE || touchDragIndex === null) return;
       const touch = e.changedTouches[0];
       const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
       const rowUnder = elUnder ? elUnder.closest('.pesilat-row') : null;
@@ -735,6 +757,7 @@
     }
 
     function toggleStarPesilat(pIdx) {
+      if (!IS_EDIT_MODE) return;
       const isCurrentlyStarred = PESILAT_TERPILIH[pIdx].starred;
       
       // Padam star untuk SEMUA pesilat terlebih dahulu supaya hanya 1 sahaja boleh star
@@ -761,7 +784,7 @@
         if (markahSimpanan[p.ic]) {
           const inputs = document.querySelectorAll(`.inputMarkah_${idx}`);
           inputs.forEach((inp, i) => {
-            if (markahSimpanan[p.ic][i] !== undefined) inputs[i].value = markahSimpanan[p.ic][i];
+            if (markahSimpanan[p.ic][i] !== undefined) inp.value = markahSimpanan[p.ic][i];
           });
           kiraJumlahPesilat(idx);
         }
@@ -772,6 +795,7 @@
     }
 
     function gerakPesilatLangkah3(index, arah) {
+      if (!IS_EDIT_MODE) return;
       const newIndex = index + arah;
       if (newIndex < 0 || newIndex >= PESILAT_TERPILIH.length) return;
       susunSemulaPesilat(index, newIndex);
@@ -873,6 +897,7 @@
     }
 
     function bukaModalPesilat() {
+      if (!IS_EDIT_MODE) return;
       document.getElementById('searchPesilatInput').value = '';
       MODAL_TEMP_PESILAT = PESILAT_TERPILIH.map(p => ({ ...p }));
       tapisPesilatModal();
