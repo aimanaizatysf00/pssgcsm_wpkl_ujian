@@ -231,7 +231,7 @@
 
         const devKeys = Object.keys(logs);
         document.getElementById('statDeviceCount').innerText = devKeys.length;
-        document.getElementById('statSheetCount').innerText = sheetList.length;
+        document.getElementById('statSheetCount').innerText = Math.max(0, sheetList.length - 1);
 
         isiDropdownSheetAdmin(sheetList);
         paparPesilatTerbaik(logs);
