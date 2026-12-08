@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     .glass-card {
-      background: rgba(255, 255, 255, 0.96);
+      background: rgba(255, 255, 255, 0.98);
       backdrop-filter: blur(10px);
     }
     input[type=number]::-webkit-inner-spin-button, 
@@ -19,28 +19,28 @@
       -moz-appearance: textfield;
     }
     .drag-over {
-      border-color: #059669 !important;
-      background-color: #ecfdf5 !important;
+      border-color: #f59e0b !important;
+      background-color: #fef3c7 !important;
     }
   </style>
 </head>
-<body class="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-slate-800 min-h-screen font-sans flex flex-col justify-between">
+<body class="bg-slate-950 text-slate-800 min-h-screen font-sans flex flex-col justify-between">
 
   <!-- SKRIN KUNCI / PASSWORD -->
   <div id="authLockScreen" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border-t-8 border-emerald-600 space-y-4">
+    <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border-t-8 border-red-700 space-y-4">
       <div class="text-center space-y-1">
         <div class="text-3xl">🔐</div>
-        <h2 class="text-lg font-black text-slate-900">Pengesahan Akses Penguji</h2>
+        <h2 class="text-lg font-black text-slate-800">Pengesahan Akses Penguji</h2>
         <p class="text-xs text-slate-500">Sila masukkan kata laluan untuk mengakses maklumat sesi dan penguji</p>
       </div>
       <form onsubmit="semakPassword(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kata Laluan</label>
-          <input type="password" id="inputPasswordSistem" required placeholder="Masukkan kata laluan..." class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-sm font-semibold">
+          <input type="password" id="inputPasswordSistem" required placeholder="Masukkan kata laluan..." class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm font-semibold">
         </div>
         <p id="authErrorMsg" class="text-xs text-red-600 font-semibold hidden">Kata laluan tidak sah. Sila cuba semula.</p>
-        <button type="submit" class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-md transition text-sm">
+        <button type="submit" class="w-full py-2.5 bg-red-700 hover:bg-red-800 text-white font-bold rounded-xl shadow-md transition text-sm">
           Log Masuk Sistem ➔
         </button>
       </form>
@@ -49,10 +49,10 @@
 
   <!-- MODAL POP-UP SELESAI UJIAN & PENGESAHAN PASSWORD -->
   <div id="selesaiUjianModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border-t-8 border-teal-600 space-y-4">
+    <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border-t-8 border-amber-500 space-y-4">
       <div id="selesaiStepConfirm" class="space-y-4 text-center">
         <div class="text-3xl">✅</div>
-        <h3 class="text-lg font-black text-slate-900">Pengesahan Penamatan Sesi</h3>
+        <h3 class="text-lg font-black text-slate-800">Pengesahan Penamatan Sesi</h3>
         <p class="text-xs text-slate-600 leading-relaxed">
           Sila sahkan bahawa penilaian bagi sesi ujian ini telah selesai dilaksanakan. Tekan <b>Okay</b> untuk meneruskan pengesahan kata laluan.
         </p>
@@ -60,7 +60,7 @@
           <button type="button" onclick="tutupModalSelesaiUjian()" class="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs transition">
             Batal
           </button>
-          <button type="button" onclick="teruskanKePasswordSelesai()" class="flex-1 py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl text-xs shadow transition">
+          <button type="button" onclick="teruskanKePasswordSelesai()" class="flex-1 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs shadow transition">
             Okay
           </button>
         </div>
@@ -69,19 +69,19 @@
       <form id="selesaiStepPassword" onsubmit="sahkanSelesaiUjian(event)" class="space-y-3 hidden">
         <div class="text-center space-y-1">
           <div class="text-2xl">🔐</div>
-          <h3 class="text-base font-black text-slate-900">Pengesahan Kata Laluan Sesi</h3>
+          <h3 class="text-base font-black text-slate-800">Pengesahan Kata Laluan Sesi</h3>
           <p class="text-xs text-slate-500">Sila masukkan kata laluan sistem untuk mengesahkan penamatan sesi ujian.</p>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kata Laluan</label>
-          <input type="password" id="inputPasswordSelesai" required placeholder="Masukkan kata laluan..." class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none text-sm font-semibold">
+          <input type="password" id="inputPasswordSelesai" required placeholder="Masukkan kata laluan..." class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm font-semibold">
         </div>
         <p id="selesaiErrorMsg" class="text-xs text-red-600 font-semibold hidden">Kata laluan tidak sah. Sila cuba semula.</p>
         <div class="flex gap-2 pt-1">
           <button type="button" onclick="tutupModalSelesaiUjian()" class="flex-1 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs transition">
             Batal
           </button>
-          <button type="submit" class="flex-1 py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl text-xs shadow transition">
+          <button type="submit" class="flex-1 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs shadow transition">
             Sahkan Penamatan
           </button>
         </div>
@@ -92,16 +92,16 @@
   <!-- OVERLAY LOADING GLOBAL -->
   <div id="loadingOverlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-white hidden">
     <div class="w-12 h-12 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mb-4"></div>
-    <p id="loadingText" class="font-semibold text-lg animate-pulse text-amber-300">Sedang memuatkan data...</p>
+    <p id="loadingText" class="font-semibold text-lg animate-pulse text-amber-400">Sedang memuatkan data...</p>
   </div>
 
   <!-- POP-UP NOTIFIKASI PENGUMUMAN -->
   <div id="notifModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border-t-8 border-emerald-600 text-center space-y-4">
+    <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border-t-8 border-amber-500 text-center space-y-4">
       <div class="text-4xl">📢</div>
-      <h3 class="text-xl font-bold text-slate-900">Pengumuman Urus Setia</h3>
+      <h3 class="text-xl font-bold text-slate-800">Pengumuman Urus Setia</h3>
       <p id="notifMesej" class="text-slate-700 font-medium text-sm leading-relaxed"></p>
-      <button onclick="tutupNotif()" class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-md transition">
+      <button onclick="tutupNotif()" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-md transition">
         Faham & Tutup
       </button>
     </div>
@@ -109,21 +109,21 @@
 
   <!-- MODAL PENGURUSAN PESILAT -->
   <div id="pesilatModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4 hidden">
-    <div class="bg-white rounded-2xl p-3 sm:p-6 max-w-2xl w-full shadow-2xl space-y-2 max-h-[94dvh] flex flex-col overflow-hidden border-t-4 border-emerald-600">
+    <div class="bg-white rounded-2xl p-3 sm:p-6 max-w-2xl w-full shadow-2xl space-y-2 max-h-[94dvh] flex flex-col overflow-hidden border-t-4 border-amber-500">
       <div class="flex justify-between items-center border-b border-slate-200 pb-1.5 flex-shrink-0">
-        <h3 class="text-sm sm:text-lg font-bold text-slate-900">Pengurusan Peserta Dalam Sesi</h3>
+        <h3 class="text-sm sm:text-lg font-bold text-slate-800">Pengurusan Peserta Dalam Sesi</h3>
         <button onclick="tutupModalPesilat()" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none px-1">&times;</button>
       </div>
 
       <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5 pb-1 border-b border-slate-100 flex-shrink-0">
         <span class="text-[10px] sm:text-xs text-slate-500 leading-tight">Tandakan untuk memasukkan peserta atau nyah-tanda untuk mengeluarkan daripada sesi.</span>
-        <button onclick="kemaskiniPesilatSesi()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 sm:px-5 py-2 rounded-xl shadow transition text-xs whitespace-nowrap flex-shrink-0 self-end sm:self-auto">
+        <button onclick="kemaskiniPesilatSesi()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 sm:px-5 py-2 rounded-xl shadow transition text-xs whitespace-nowrap flex-shrink-0 self-end sm:self-auto">
           Simpan & Kemaskini Borang
         </button>
       </div>
       
       <div class="flex-shrink-0">
-        <input type="text" id="searchPesilatInput" oninput="tapisPesilatModal()" placeholder="🔍 Carian mengikut Nama, Gelanggang atau No. Kad Pengenalan..." class="w-full p-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-xs sm:text-sm">
+        <input type="text" id="searchPesilatInput" oninput="tapisPesilatModal()" placeholder="🔍 Carian mengikut Nama, Gelanggang atau No. Kad Pengenalan..." class="w-full p-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-xs sm:text-sm">
       </div>
 
       <div id="modalPesilatContainer" class="flex-1 min-h-[120px] sm:min-h-[180px] overflow-y-auto space-y-1 border border-slate-200 rounded-xl p-1.5 sm:p-2 bg-slate-50"></div>
@@ -133,23 +133,23 @@
   <div class="container mx-auto p-3 md:p-6 max-w-7xl flex-grow">
     
     <!-- HEADER -->
-    <header class="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white p-5 rounded-2xl shadow-xl mb-6 flex justify-between items-center border border-emerald-800/60">
+    <header class="bg-gradient-to-r from-red-900 to-slate-900 text-white p-5 md:p-6 rounded-2xl shadow-2xl mb-6 flex justify-between items-center border border-red-800/50 gap-4">
       <div>
-        <span class="inline-block bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1">Portal Penguji</span>
-        <h1 class="text-xl md:text-2xl font-black text-white tracking-wide">SISTEM PENILAIAN UJIAN KENAIKAN TALI PINGGANG</h1>
-        <p class="text-xs text-emerald-200/80">Pengurusan Pemarkahan & Sesi Penilaian Rasmi</p>
+        <span class="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">Penguji</span>
+        <h1 class="text-xl md:text-2xl font-black text-white mt-1">SISTEM PENILAIAN UJIAN KENAIKAN TALI PINGGANG</h1>
+        <p class="text-xs text-slate-300">Pengurusan pemarkahan & sesi penilaian rasmi</p>
       </div>
-      <div class="text-right text-xs text-slate-300">
-        <div id="devIdTag" class="font-mono bg-slate-950/90 border border-emerald-700/50 px-2.5 py-1 rounded-lg text-amber-300 font-bold">ID: -</div>
-        <div id="autoSaveStatus" class="text-[10px] text-emerald-300 mt-1 font-semibold"></div>
+      <div class="text-right text-xs text-slate-300 flex-shrink-0">
+        <div id="devIdTag" class="font-mono bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-xl text-amber-400 font-bold">ID: -</div>
+        <div id="autoSaveStatus" class="text-[10px] text-emerald-400 mt-1 font-semibold"></div>
       </div>
     </header>
 
     <!-- LANGKAH 1 -->
-    <section id="step1" class="glass-card p-6 rounded-2xl shadow-xl space-y-5 border border-emerald-900/15">
+    <section id="step1" class="glass-card p-6 rounded-2xl shadow-xl space-y-5 border border-slate-200">
       <div class="border-b border-slate-200 pb-3 flex justify-between items-center">
-        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-          <span class="bg-emerald-700 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs shadow-sm">1</span> 
+        <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
+          <span class="bg-amber-500 text-slate-950 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shadow-sm">1</span> 
           Maklumat Penguji & Sesi Ujian
         </h2>
       </div>
@@ -157,17 +157,17 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Penguji</label>
-          <input type="text" id="namaPenguji" oninput="simpanSesiTempatan()" placeholder="Contoh: Cikgu Aiman" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-sm font-semibold bg-white">
+          <input type="text" id="namaPenguji" oninput="simpanSesiTempatan()" placeholder="Contoh: Cikgu Aiman" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm font-semibold bg-slate-50 focus:bg-white">
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Peringkat Tali Pinggang</label>
-          <select id="pilihTaliPinggang" onchange="simpanSesiTempatan()" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-sm font-semibold bg-white">
+          <select id="pilihTaliPinggang" onchange="simpanSesiTempatan()" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm font-semibold bg-slate-50 focus:bg-white">
             <option value="">-- Pilih Peringkat Tali Pinggang --</option>
           </select>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kumpulan</label>
-          <select id="kumpulanUjian" onchange="simpanSesiTempatan()" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-sm font-semibold bg-white">
+          <select id="kumpulanUjian" onchange="simpanSesiTempatan()" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm font-semibold bg-slate-50 focus:bg-white">
             <option value="">-- Pilih Kumpulan --</option>
             <option value="1">1</option>
             <option value="2">2</option>
@@ -184,63 +184,63 @@
       </div>
 
       <div class="flex justify-end pt-2">
-        <button onclick="keLangkah2()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2 text-sm">
+        <button onclick="keLangkah2()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-2.5 rounded-xl shadow transition flex items-center gap-2 text-sm">
           Teruskan ke Pemilihan Peserta ➔
         </button>
       </div>
     </section>
 
     <!-- LANGKAH 2 -->
-    <section id="step2" class="glass-card p-6 rounded-2xl shadow-xl space-y-5 border border-emerald-900/15 hidden">
+    <section id="step2" class="glass-card p-6 rounded-2xl shadow-xl space-y-5 border border-slate-200 hidden">
       <div class="border-b border-slate-200 pb-3 flex justify-between items-center flex-wrap gap-2">
-        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-          <span class="bg-emerald-700 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs shadow-sm">2</span> 
+        <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
+          <span class="bg-amber-500 text-slate-950 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shadow-sm">2</span> 
           Pemilihan Peserta Ujian
         </h2>
-        <span id="labelTaliPinggangDipilih" class="text-xs bg-amber-100 text-amber-900 border border-amber-300 font-bold px-3 py-1 rounded-full"></span>
+        <span id="labelTaliPinggangDipilih" class="text-xs bg-amber-100 text-amber-800 border border-amber-200 font-bold px-3 py-1 rounded-full"></span>
       </div>
 
       <div class="flex justify-between items-center gap-2">
         <button onclick="tunjukLangkah(1)" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2 rounded-xl transition text-xs sm:text-sm">
           ⬅ Kembali
         </button>
-        <button onclick="ciptaSesiUjian()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2 text-xs sm:text-sm">
+        <button onclick="ciptaSesiUjian()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2 text-xs sm:text-sm">
           Teruskan ke Borang Penilaian ➔
         </button>
       </div>
 
       <div>
-        <input type="text" id="searchPilihPesilatInput" oninput="tapisSenaraiLangkah2()" placeholder="🔍 Carian mengikut Nama, Gelanggang atau No. Kad Pengenalan..." class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-sm bg-white">
+        <input type="text" id="searchPilihPesilatInput" oninput="tapisSenaraiLangkah2()" placeholder="🔍 Carian mengikut Nama, Gelanggang atau No. Kad Pengenalan..." class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm bg-slate-50 focus:bg-white">
       </div>
 
       <div class="space-y-3">
         <div class="flex justify-between items-center">
           <p class="text-xs text-slate-500">Sila tandakan peserta yang menduduki ujian dalam sesi ini:</p>
-          <button onclick="toggleSemuaPesilat()" class="text-xs font-bold text-emerald-700 hover:text-emerald-900 hover:underline">Pilih Semua / Batal Pilihan</button>
+          <button onclick="toggleSemuaPesilat()" class="text-xs font-bold text-amber-700 hover:text-amber-800 hover:underline">Pilih Semua / Batal Pilihan</button>
         </div>
         <div id="senaraiPesilatContainer" class="max-h-80 overflow-y-auto space-y-2 border border-slate-200 rounded-xl p-3 bg-slate-50"></div>
       </div>
     </section>
 
     <!-- LANGKAH 3 -->
-    <section id="step3" class="glass-card p-4 md:p-6 rounded-2xl shadow-xl space-y-5 border border-emerald-900/15 hidden">
+    <section id="step3" class="glass-card p-4 md:p-6 rounded-2xl shadow-xl space-y-5 border border-slate-200 hidden">
       <div class="border-b border-slate-200 pb-3 flex justify-between items-center flex-wrap gap-2">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Borang Pemarkahan Peserta</h2>
-          <p id="infoSheetBorang" class="text-xs text-emerald-700 font-bold font-mono"></p>
+          <h2 class="text-lg font-black text-slate-800">Borang Pemarkahan Peserta</h2>
+          <p id="infoSheetBorang" class="text-xs text-amber-600 font-bold font-mono"></p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <span id="statusKunciMarkah" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700">🔒 Status: Dikunci</span>
-          <button type="button" id="btnToggleEditMarkah" onclick="aktifkanEditMarkah()" class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow">
-            ✏️ Edit Markah
+          <button type="button" id="btnToggleEditMarkah" onclick="aktifkanEditMarkah()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow">
+            ✏️ Edit
           </button>
-          <button type="button" id="btnSimpanAtas" onclick="simpanMarkah()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow hidden">
+          <button type="button" id="btnSimpanAtas" onclick="simpanMarkah()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow hidden">
             💾 Simpan & Kunci
           </button>
-          <button type="button" id="btnUrusPesilat" onclick="bukaModalPesilat()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow disabled:opacity-40 disabled:cursor-not-allowed">
+          <button type="button" id="btnUrusPesilat" onclick="bukaModalPesilat()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow disabled:opacity-40 disabled:cursor-not-allowed">
             ➕/➖ Urus Pesilat
           </button>
-          <button type="button" onclick="bukaModalSelesaiUjian()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow">
+          <button type="button" onclick="bukaModalSelesaiUjian()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow">
             ✅ Selesai Ujian
           </button>
         </div>
@@ -251,7 +251,7 @@
 
   </div>
 
-  <footer class="text-center p-4 text-xs text-emerald-200/60">
+  <footer class="text-center p-4 text-xs text-slate-400">
     Sistem Penilaian Silat &copy; 2026 - Versi Web Apps
   </footer>
 
@@ -503,10 +503,10 @@
       if (badge) {
         if (IS_EDIT_MODE) {
           badge.innerText = "🔓 Mod Suntingan Aktif (Simpan Setelah Selesai)";
-          badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300";
+          badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-200";
         } else {
           badge.innerText = "🔒 Status: Dikunci (Aktifkan Edit untuk Mengubah)";
-          badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-200";
+          badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700";
         }
       }
 
@@ -556,15 +556,15 @@
       });
 
       if (tapisPesilat.length === 0) {
-        container.innerHTML = `<p class="text-center text-sm text-gray-500 py-4">${keyword ? 'Tiada rekod peserta yang sepadan dengan carian.' : 'Tiada rekod peserta ditemui bagi peringkat ini.'}</p>`;
+        container.innerHTML = `<p class="text-center text-sm text-slate-400 py-4">${keyword ? 'Tiada rekod peserta yang sepadan dengan carian.' : 'Tiada rekod peserta ditemui bagi peringkat ini.'}</p>`;
       } else {
         container.innerHTML = tapisPesilat.map((p) => {
           const isChecked = PILIHAN_STEP2_ICS.has(String(p.ic)) ? 'checked' : '';
           return `
-            <label class="flex items-center gap-3 p-2.5 bg-white border border-slate-200 rounded-lg hover:bg-emerald-50/70 hover:border-emerald-300 cursor-pointer transition">
-              <input type="checkbox" onchange="toggleChkStep2('${p.ic}', this.checked)" class="chkPesilat w-4 h-4 text-emerald-700 rounded" value="${p.ic}" data-nama="${p.nama}" data-gelanggang="${p.gelanggang}" ${isChecked}>
+            <label class="flex items-center gap-3 p-2.5 bg-white border border-slate-200 rounded-xl hover:bg-amber-50/60 hover:border-amber-300 cursor-pointer transition">
+              <input type="checkbox" onchange="toggleChkStep2('${p.ic}', this.checked)" class="chkPesilat w-4 h-4 text-amber-600 rounded" value="${p.ic}" data-nama="${p.nama}" data-gelanggang="${p.gelanggang}" ${isChecked}>
               <div class="text-xs">
-                <div class="font-bold text-slate-900">${p.nama}</div>
+                <div class="font-bold text-slate-800">${p.nama}</div>
                 <div class="text-slate-500">${p.gelanggang} | No. KP: ${p.ic}</div>
               </div>
             </label>
@@ -674,28 +674,28 @@
              ondragleave="handleDragLeave(event)"
              ondrop="handleDrop(event, ${pIdx})"
              ondragend="handleDragEnd(event)"
-             class="pesilat-row bg-slate-50 border border-slate-200 rounded-xl p-3 shadow-sm hover:border-emerald-500 transition flex items-center gap-3 w-full ${isStarred ? 'ring-2 ring-amber-400 bg-amber-50/50' : ''}" data-ic="${p.ic}" data-pidx="${pIdx}">
+             class="pesilat-row bg-slate-50 border border-slate-200 rounded-xl p-3 shadow-sm hover:border-amber-500 transition flex items-center gap-3 w-full ${isStarred ? 'ring-2 ring-amber-400 bg-amber-50/70' : ''}" data-ic="${p.ic}" data-pidx="${pIdx}">
           
           <div class="w-64 flex-shrink-0 border-r border-slate-200 pr-3 flex items-center justify-between gap-2 text-xs">
             <div class="flex items-start gap-1.5 flex-1 min-w-0">
               <span ontouchstart="handleTouchStart(event, ${pIdx})"
                     ontouchmove="handleTouchMove(event)"
                     ontouchend="handleTouchEnd(event)"
-                    class="drag-handle-pesilat select-none text-base leading-none pt-0.5 flex-shrink-0 touch-none ${IS_EDIT_MODE ? 'cursor-grab active:cursor-grabbing text-slate-400 hover:text-emerald-700' : 'opacity-30 cursor-not-allowed text-slate-400'}"
+                    class="drag-handle-pesilat select-none text-base leading-none pt-0.5 flex-shrink-0 touch-none ${IS_EDIT_MODE ? 'cursor-grab active:cursor-grabbing text-slate-400 hover:text-amber-600' : 'opacity-30 cursor-not-allowed text-slate-400'}"
                     title="Tarik untuk menyusun semula kedudukan">⠿</span>
               <div class="space-y-1 flex-1 min-w-0">
                 <div class="flex items-start gap-1">
                   <button type="button" onclick="toggleStarPesilat(${pIdx})" ${IS_EDIT_MODE ? '' : 'disabled'} class="btn-star-pesilat text-base focus:outline-none transition transform hover:scale-110 flex-shrink-0 ${IS_EDIT_MODE ? '' : 'opacity-40 cursor-not-allowed'}" title="${isStarred ? 'Batalkan Tanda Peserta Cemerlang' : 'Tandakan Peserta Cemerlang'}">
                     ${isStarred ? '⭐' : '☆'}
                   </button>
-                  <span class="font-black text-emerald-700 flex-shrink-0">#${pIdx + 1}</span>
-                  <div class="font-bold text-slate-900 leading-snug break-words">${p.nama}</div>
+                  <span class="font-black text-amber-700 flex-shrink-0">#${pIdx + 1}</span>
+                  <div class="font-bold text-slate-800 leading-snug break-words">${p.nama}</div>
                 </div>
                 <div class="text-[11px] text-slate-600 font-mono font-semibold break-all">
                   ${p.ic}
                 </div>
                 <div>
-                  <span class="bg-emerald-100/80 text-emerald-900 px-1.5 py-0.5 rounded text-[10px] font-semibold inline-block break-words">
+                  <span class="bg-slate-200/80 text-slate-700 px-1.5 py-0.5 rounded text-[10px] font-semibold inline-block break-words">
                     ${p.gelanggang}
                   </span>
                 </div>
@@ -703,8 +703,8 @@
             </div>
 
             <div class="flex flex-col gap-1 flex-shrink-0">
-              <button type="button" onclick="gerakPesilatLangkah3(${pIdx}, -1)" ${IS_EDIT_MODE ? '' : 'disabled'} class="btn-gerak-pesilat bg-slate-200 hover:bg-emerald-700 hover:text-white px-2 py-1 rounded text-xs font-bold transition shadow-sm ${IS_EDIT_MODE ? '' : 'opacity-40 cursor-not-allowed'}" title="Pindah ke Atas">⬆</button>
-              <button type="button" onclick="gerakPesilatLangkah3(${pIdx}, 1)" ${IS_EDIT_MODE ? '' : 'disabled'} class="btn-gerak-pesilat bg-slate-200 hover:bg-emerald-700 hover:text-white px-2 py-1 rounded text-xs font-bold transition shadow-sm ${IS_EDIT_MODE ? '' : 'opacity-40 cursor-not-allowed'}" title="Pindah ke Bawah">⬇</button>
+              <button type="button" onclick="gerakPesilatLangkah3(${pIdx}, -1)" ${IS_EDIT_MODE ? '' : 'disabled'} class="btn-gerak-pesilat bg-slate-200 hover:bg-amber-500 hover:text-white px-2 py-1 rounded text-xs font-bold transition shadow-sm ${IS_EDIT_MODE ? '' : 'opacity-40 cursor-not-allowed'}" title="Pindah ke Atas">⬆</button>
+              <button type="button" onclick="gerakPesilatLangkah3(${pIdx}, 1)" ${IS_EDIT_MODE ? '' : 'disabled'} class="btn-gerak-pesilat bg-slate-200 hover:bg-amber-500 hover:text-white px-2 py-1 rounded text-xs font-bold transition shadow-sm ${IS_EDIT_MODE ? '' : 'opacity-40 cursor-not-allowed'}" title="Pindah ke Bawah">⬇</button>
             </div>
           </div>
 
@@ -726,15 +726,15 @@
                        oninput="semakDanKiraMarkah(this, ${pIdx})"
                        ${IS_EDIT_MODE ? '' : 'disabled'}
                        style="color: #1e293b;"
-                       class="inputMarkah_${pIdx} w-full border border-slate-300 rounded p-1 text-center font-bold text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none bg-slate-50 focus:bg-white placeholder-slate-300" 
+                       class="inputMarkah_${pIdx} w-full border border-slate-300 rounded p-1 text-center font-bold text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-slate-50 focus:bg-white placeholder-slate-300" 
                        placeholder="0">
               </div>
             `).join('')}
           </div>
 
-          <div class="w-20 flex-shrink-0 bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-center shadow-inner">
-            <span class="text-[10px] font-bold text-emerald-900 uppercase block">Jumlah</span>
-            <span id="jumlahMarkah_${pIdx}" class="text-lg font-black text-emerald-700">0</span>
+          <div class="w-20 flex-shrink-0 bg-amber-50 border border-amber-200 rounded-lg p-2 text-center shadow-inner">
+            <span class="text-[10px] font-bold text-amber-800 uppercase block">Jumlah</span>
+            <span id="jumlahMarkah_${pIdx}" class="text-lg font-black text-amber-700">0</span>
           </div>
 
         </div>
@@ -936,13 +936,13 @@
       if (elem) {
         elem.innerText = total;
         
-        elem.classList.remove('text-emerald-700', 'text-amber-600', 'text-red-600');
+        elem.classList.remove('text-emerald-700', 'text-amber-700', 'text-red-600');
         if (total <= 49) {
           elem.classList.add('text-red-600');
         } else if (total >= 50 && total <= 79) {
           elem.classList.add('text-emerald-700');
         } else if (total >= 80) {
-          elem.classList.add('text-amber-600');
+          elem.classList.add('text-amber-700');
         }
       }
       simpanSesiTempatan();
@@ -1034,7 +1034,7 @@
       });
 
       if (senarai.length === 0) {
-        container.innerHTML = `<p class="text-center text-xs text-gray-500 py-4">Tiada rekod peserta ditemui.</p>`;
+        container.innerHTML = `<p class="text-center text-xs text-slate-400 py-4">Tiada rekod peserta ditemui.</p>`;
         return;
       }
 
@@ -1042,11 +1042,11 @@
         const isSelected = MODAL_TEMP_PESILAT.some(pt => String(pt.ic) === String(p.ic));
 
         return `
-          <div class="flex items-center justify-between px-2 py-1 bg-white border border-slate-200 rounded-lg hover:bg-emerald-50/70 gap-2">
+          <div class="flex items-center justify-between px-2 py-1 bg-white border border-slate-200 rounded-lg hover:bg-amber-50/60 gap-2">
             <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
-              <input type="checkbox" onchange="togglePilihPesilatModal('${p.ic}', '${p.nama.replace(/'/g, "\\'")}', '${p.gelanggang.replace(/'/g, "\\'")}', this.checked)" class="w-4 h-4 text-emerald-700 rounded flex-shrink-0" ${isSelected ? 'checked' : ''}>
+              <input type="checkbox" onchange="togglePilihPesilatModal('${p.ic}', '${p.nama.replace(/'/g, "\\'")}', '${p.gelanggang.replace(/'/g, "\\'")}', this.checked)" class="w-4 h-4 text-amber-600 rounded flex-shrink-0" ${isSelected ? 'checked' : ''}>
               <div class="text-xs leading-tight min-w-0 flex-1">
-                <div class="font-bold text-slate-900 truncate">${p.nama}</div>
+                <div class="font-bold text-slate-800 truncate">${p.nama}</div>
                 <div class="text-[10px] sm:text-[11px] text-slate-500 truncate">${p.gelanggang} • No. KP: ${p.ic}</div>
               </div>
             </label>
