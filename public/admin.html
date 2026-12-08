@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel Kawalan Urus Setia (Admin)</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .admin-drag-over {
+      background-color: #fef3c7 !important;
+      outline: 2px solid #f59e0b;
+    }
+  </style>
 </head>
 <body class="bg-slate-950 text-slate-800 min-h-screen font-sans">
 
@@ -81,7 +87,7 @@
       <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
         <div>
           <h2 class="text-base font-black text-slate-800">📝 Penyuntingan Markah Helaian & Sejarah Simpanan (History)</h2>
-          <p class="text-xs text-slate-500">Pilih helaian ujian untuk menyunting markah secara langsung atau memulihkan rekod daripada sejarah simpanan.</p>
+          <p class="text-xs text-slate-500">Pilih helaian ujian untuk menyusun peserta, menyunting markah secara langsung atau memulihkan rekod daripada sejarah simpanan.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <select id="adminSheetSelector" onchange="muatDataSheetAdmin()" class="p-2 border rounded-xl text-xs font-bold bg-slate-50 focus:ring-2 focus:ring-amber-500 outline-none min-w-[220px]">
@@ -115,7 +121,7 @@
       </div>
 
       <div id="adminSheetEmptyHint" class="text-center text-xs text-slate-400 py-4">
-        Sila pilih helaian ujian di atas untuk menyemak, menyunting markah atau memulihkan sejarah simpanan.
+        Sila pilih helaian ujian di atas untuk menyemak, menyusun peserta, menyunting markah atau memulihkan sejarah simpanan.
       </div>
     </section>
 
@@ -182,6 +188,8 @@
     let ADMIN_CURRENT_PESILAT = [];
     let ADMIN_SHEET_HISTORY = [];
     let DB_TETAPAN_ADMIN = {};
+    let adminDraggedIdx = null;
+    let adminTouchDragIdx = null;
 
     function tapisSenaraiHelaian(sheetList) {
       return (sheetList || []).filter(name => String(name).trim().toLowerCase() !== "count");
@@ -242,7 +250,6 @@
     function cariTetapanIkutTaliPinggang(sheetName, logsData = {}) {
       const normSheet = normalisasiNama(sheetName);
 
-      // Utamakan tali pinggang yang sedang diuji oleh penguji pada helaian tersebut
       for (const devId of Object.keys(logsData || {})) {
         const logItem = logsData[devId] || {};
         const logSheet = normalisasiNama(logItem.sheetTitle || '');
@@ -254,7 +261,6 @@
         }
       }
 
-      // Padankan dengan nama tali pinggang dalam tab Tetapan
       let padanan = null;
       let panjangTerbaik = 0;
 
@@ -513,12 +519,104 @@
       }
     }
 
+    function susunSemulaPesilatAdmin(fromIdx, toIdx) {
+      if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
+      if (fromIdx < 0 || fromIdx >= ADMIN_CURRENT_PESILAT.length || toIdx < 0 || toIdx >= ADMIN_CURRENT_PESILAT.length) return;
+
+      const [dipindahkan] = ADMIN_CURRENT_PESILAT.splice(fromIdx, 1);
+      ADMIN_CURRENT_PESILAT.splice(toIdx, 0, dipindahkan);
+      renderJadualEditorAdmin();
+    }
+
+    function gerakPesilatAdmin(idx, arah) {
+      const targetIdx = idx + arah;
+      if (targetIdx < 0 || targetIdx >= ADMIN_CURRENT_PESILAT.length) return;
+      susunSemulaPesilatAdmin(idx, targetIdx);
+    }
+
+    function handleAdminDragStart(e, idx) {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') {
+        e.preventDefault();
+        return;
+      }
+      adminDraggedIdx = idx;
+      e.dataTransfer.effectAllowed = 'move';
+      e.currentTarget.classList.add('opacity-50');
+    }
+
+    function handleAdminDragOver(e, idx) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      document.querySelectorAll('.admin-pesilat-row').forEach(row => row.classList.remove('admin-drag-over'));
+      if (adminDraggedIdx !== null && adminDraggedIdx !== idx) {
+        e.currentTarget.classList.add('admin-drag-over');
+      }
+    }
+
+    function handleAdminDragLeave(e) {
+      e.currentTarget.classList.remove('admin-drag-over');
+    }
+
+    function handleAdminDrop(e, targetIdx) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('admin-drag-over');
+      if (adminDraggedIdx !== null && adminDraggedIdx !== targetIdx) {
+        susunSemulaPesilatAdmin(adminDraggedIdx, targetIdx);
+      }
+      adminDraggedIdx = null;
+    }
+
+    function handleAdminDragEnd(e) {
+      e.currentTarget.classList.remove('opacity-50');
+      document.querySelectorAll('.admin-pesilat-row').forEach(row => row.classList.remove('admin-drag-over'));
+      adminDraggedIdx = null;
+    }
+
+    function handleAdminTouchStart(e, idx) {
+      adminTouchDragIdx = idx;
+      const row = document.getElementById(`adminPesilatRow_${idx}`);
+      if (row) row.classList.add('opacity-70');
+    }
+
+    function handleAdminTouchMove(e) {
+      if (adminTouchDragIdx === null) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+      const rowUnder = elUnder ? elUnder.closest('.admin-pesilat-row') : null;
+      document.querySelectorAll('.admin-pesilat-row').forEach(row => row.classList.remove('admin-drag-over'));
+      if (rowUnder && Number(rowUnder.dataset.pidx) !== adminTouchDragIdx) {
+        rowUnder.classList.add('admin-drag-over');
+      }
+    }
+
+    function handleAdminTouchEnd(e) {
+      if (adminTouchDragIdx === null) return;
+      const touch = e.changedTouches[0];
+      const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+      const rowUnder = elUnder ? elUnder.closest('.admin-pesilat-row') : null;
+      const startIdx = adminTouchDragIdx;
+
+      document.querySelectorAll('.admin-pesilat-row').forEach(row => {
+        row.classList.remove('opacity-70', 'admin-drag-over');
+      });
+      adminTouchDragIdx = null;
+
+      if (rowUnder) {
+        const targetIdx = Number(rowUnder.dataset.pidx);
+        if (!isNaN(targetIdx) && targetIdx !== startIdx) {
+          susunSemulaPesilatAdmin(startIdx, targetIdx);
+        }
+      }
+    }
+
     function renderJadualEditorAdmin() {
       const thead = document.getElementById('adminSheetTableHead');
       const tbody = document.getElementById('adminSheetTableBody');
 
       thead.innerHTML = `
         <tr>
+          <th class="p-2.5">Susunan</th>
           <th class="p-2.5">Bil.</th>
           <th class="p-2.5">Tanda</th>
           <th class="p-2.5">Nama Peserta</th>
@@ -535,14 +633,33 @@
       `;
 
       if (ADMIN_CURRENT_PESILAT.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${6 + ADMIN_CURRENT_KRITERIA.length}" class="p-4 text-center text-slate-400">Tiada rekod peserta dalam helaian ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${7 + ADMIN_CURRENT_KRITERIA.length}" class="p-4 text-center text-slate-400">Tiada rekod peserta dalam helaian ini.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = ADMIN_CURRENT_PESILAT.map((p, idx) => {
         const total = (p.markahArray || []).reduce((a, b) => a + (Number(b) || 0), 0);
         return `
-          <tr class="hover:bg-slate-50">
+          <tr id="adminPesilatRow_${idx}"
+              data-pidx="${idx}"
+              draggable="true"
+              ondragstart="handleAdminDragStart(event, ${idx})"
+              ondragover="handleAdminDragOver(event, ${idx})"
+              ondragleave="handleAdminDragLeave(event)"
+              ondrop="handleAdminDrop(event, ${idx})"
+              ondragend="handleAdminDragEnd(event)"
+              class="admin-pesilat-row hover:bg-slate-50 transition">
+            <td class="p-2 whitespace-nowrap">
+              <div class="flex items-center gap-1">
+                <span ontouchstart="handleAdminTouchStart(event, ${idx})"
+                      ontouchmove="handleAdminTouchMove(event)"
+                      ontouchend="handleAdminTouchEnd(event)"
+                      class="select-none text-base leading-none px-1 cursor-grab active:cursor-grabbing text-slate-400 hover:text-amber-600 touch-none"
+                      title="Tarik untuk menyusun semula kedudukan peserta">⠿</span>
+                <button type="button" onclick="gerakPesilatAdmin(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="bg-slate-200 hover:bg-amber-500 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed px-1.5 py-0.5 rounded text-[11px] font-bold transition" title="Gerak ke Atas">⬆</button>
+                <button type="button" onclick="gerakPesilatAdmin(${idx}, 1)" ${idx === ADMIN_CURRENT_PESILAT.length - 1 ? 'disabled' : ''} class="bg-slate-200 hover:bg-amber-500 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed px-1.5 py-0.5 rounded text-[11px] font-bold transition" title="Gerak ke Bawah">⬇</button>
+              </div>
+            </td>
             <td class="p-2 font-bold text-slate-500">${idx + 1}</td>
             <td class="p-2 text-center">
               <button type="button" onclick="toggleAdminStar(${idx})" class="text-base">${p.starred ? '⭐' : '☆'}</button>
