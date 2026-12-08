@@ -186,7 +186,14 @@
           <h2 class="text-lg font-bold text-slate-800">Borang Markah Penilaian</h2>
           <p id="infoSheetBorang" class="text-xs text-amber-600 font-bold font-mono"></p>
         </div>
-        <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="statusKunciMarkah" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700">🔒 Mod Baca Sahaja</span>
+          <button type="button" id="btnToggleEditMarkah" onclick="aktifkanEditMarkah()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow">
+            ✏️ Edit Markah
+          </button>
+          <button type="button" id="btnSimpanAtas" onclick="simpanMarkah()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow hidden">
+            💾 Simpan & Kunci
+          </button>
           <button onclick="bukaModalPesilat()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 shadow">
             ➕/➖ Urus Pesilat
           </button>
@@ -195,9 +202,12 @@
 
       <div id="papanPenilaianContainer" class="space-y-3 overflow-x-auto pb-4"></div>
 
-      <div class="flex justify-end pt-4 border-t">
-        <button onclick="simpanMarkah()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2 text-sm">
-          🔄 Kemaskini
+      <div class="flex justify-end pt-4 border-t gap-2">
+        <button type="button" id="btnEditBawah" onclick="aktifkanEditMarkah()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2 text-sm">
+          ✏️ Edit Markah
+        </button>
+        <button type="button" id="btnSimpanBawah" onclick="simpanMarkah()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2 text-sm hidden">
+          💾 Simpan & Kunci
         </button>
       </div>
     </section>
@@ -209,7 +219,7 @@
   </footer>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyX2Rr1GDkFHPxUbn013U0ekAQoVYf0wRMDhvN2LFgb966zjkchGGDYcEE1hQGw0gew9Q/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwsI5DClkOpN0im4aRJ7jDVeJABMV-0Ot9AIe9G7uz75jHAw0kpPqyMVQylhladj9OstA/exec";
     const SISTEM_PASSWORD = "pssgcsmwpkl1799";
 
     let DB_PESILAT = [];
@@ -218,9 +228,10 @@
     let PILIHAN_STEP2_ICS = new Set();
     let MODAL_TEMP_PESILAT = [];
     let CURRENT_SHEET_TITLE = "";
+    let CURRENT_SHEET_VERSION = 0;
+    let IS_EDIT_MODE = false;
     let LAST_NOTIF_ID = null;
     let LANGKAH_SEMASA = 1;
-    let autoSaveTimer = null;
     let draggedPesilatIndex = null;
     let touchDragIndex = null;
     let step3EnteredAt = Number(localStorage.getItem('SILAT_STEP3_ENTERED_AT') || 0);
@@ -319,14 +330,58 @@
           step3EnteredAt = Date.now();
           localStorage.setItem('SILAT_STEP3_ENTERED_AT', String(step3EnteredAt));
         }
-        mulaAutoSave();
+        kemaskiniUIModEdit();
       } else {
         step3EnteredAt = 0;
         localStorage.removeItem('SILAT_STEP3_ENTERED_AT');
-        hentikanAutoSave();
       }
 
       simpanSesiTempatan();
+    }
+
+    function setModEdit(aktif) {
+      IS_EDIT_MODE = Boolean(aktif);
+      kemaskiniUIModEdit();
+      simpanSesiTempatan();
+    }
+
+    function aktifkanEditMarkah() {
+      setModEdit(true);
+    }
+
+    function kemaskiniUIModEdit() {
+      const inputs = document.querySelectorAll('#papanPenilaianContainer input[type="number"]');
+      inputs.forEach(inp => {
+        inp.disabled = !IS_EDIT_MODE;
+        if (IS_EDIT_MODE) {
+          inp.classList.remove('opacity-75', 'cursor-not-allowed', 'bg-slate-200');
+          inp.classList.add('bg-white');
+        } else {
+          inp.classList.add('opacity-75', 'cursor-not-allowed', 'bg-slate-200');
+          inp.classList.remove('bg-white');
+        }
+      });
+
+      const badge = document.getElementById('statusKunciMarkah');
+      const btnEditAtas = document.getElementById('btnToggleEditMarkah');
+      const btnSimpanAtas = document.getElementById('btnSimpanAtas');
+      const btnEditBawah = document.getElementById('btnEditBawah');
+      const btnSimpanBawah = document.getElementById('btnSimpanBawah');
+
+      if (badge) {
+        if (IS_EDIT_MODE) {
+          badge.innerText = "🔓 Mod Edit Aktif (Sila Simpan Selepas Isi)";
+          badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-300";
+        } else {
+          badge.innerText = "🔒 Terkunci (Tekan Edit untuk Ubah)";
+          badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700";
+        }
+      }
+
+      if (btnEditAtas) btnEditAtas.classList.toggle('hidden', IS_EDIT_MODE);
+      if (btnSimpanAtas) btnSimpanAtas.classList.toggle('hidden', !IS_EDIT_MODE);
+      if (btnEditBawah) btnEditBawah.classList.toggle('hidden', IS_EDIT_MODE);
+      if (btnSimpanBawah) btnSimpanBawah.classList.toggle('hidden', !IS_EDIT_MODE);
     }
 
     function keLangkah2() {
@@ -446,12 +501,14 @@
 
         if (data.success) {
           CURRENT_SHEET_TITLE = data.sheetTitle;
+          CURRENT_SHEET_VERSION = Number(data.sheetVersion) || 0;
           document.getElementById('infoSheetBorang').innerText = "Sheet: " + CURRENT_SHEET_TITLE;
           
           if (data.pesilat && data.pesilat.length > 0) {
             PESILAT_TERPILIH = data.pesilat;
           }
 
+          IS_EDIT_MODE = false;
           binaBorangMarkah(kriteriaObj);
           tunjukLangkah(3);
           hantarLogPenguji();
@@ -537,6 +594,7 @@
                        value="${(p.markahArray && p.markahArray[kIdx] !== undefined && p.markahArray[kIdx] !== "" && Number(p.markahArray[kIdx]) !== 0) ? p.markahArray[kIdx] : ''}"
                        onfocus="if(this.value=='0')this.value=''"
                        oninput="semakDanKiraMarkah(this, ${pIdx})"
+                       ${IS_EDIT_MODE ? '' : 'disabled'}
                        style="color: #1e293b;"
                        class="inputMarkah_${pIdx} w-full border rounded p-1 text-center font-bold text-sm focus:ring-2 focus:ring-amber-500 outline-none bg-slate-50 focus:bg-white placeholder-slate-300" 
                        placeholder="0">
@@ -562,6 +620,8 @@
           kiraJumlahPesilat(pIdx);
         }
       });
+
+      kemaskiniUIModEdit();
     }
 
     function susunSemulaPesilat(fromIdx, toIdx) {
@@ -753,61 +813,10 @@
       simpanSesiTempatan();
     }
 
-    function mulaAutoSave() {
-      hentikanAutoSave();
-      autoSaveTimer = setInterval(() => {
-        if (LANGKAH_SEMASA === 3 && CURRENT_SHEET_TITLE) {
-          simpanMarkahAutomatik();
-        }
-      }, 15000);
-    }
-
-    function hentikanAutoSave() {
-      if (autoSaveTimer) clearInterval(autoSaveTimer);
-    }
-
-    async function simpanMarkahAutomatik() {
-      const statusEl = document.getElementById('autoSaveStatus');
-      if (statusEl) statusEl.innerText = "🔄 Menyimpan...";
-
-      const dataMarkah = PESILAT_TERPILIH.map((p, pIdx) => {
-        const inputs = document.querySelectorAll(`.inputMarkah_${pIdx}`);
-        const markahArr = Array.from(inputs).map(i => Number(i.value) || 0);
-        return {
-          nama: p.nama,
-          ic: p.ic,
-          gelanggang: p.gelanggang,
-          starred: p.starred || false,
-          markahArray: markahArr,
-          jumlah: markahArr.reduce((a, b) => a + b, 0)
-        };
-      });
-
-      try {
-        const payload = {
-          action: 'simpanMarkah',
-          sheetTitle: CURRENT_SHEET_TITLE,
-          dataMarkah: dataMarkah
-        };
-
-        await fetch(APPS_SCRIPT_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-
-        if (statusEl) {
-          statusEl.innerText = "✅ Tersimpan (Auto)";
-          setTimeout(() => statusEl.innerText = "", 3000);
-        }
-      } catch (e) {
-        if (statusEl) statusEl.innerText = "⚠️ Auto-save gagal";
-      }
-    }
-
     async function simpanMarkah() {
-      showLoading("Mengemas kini Markah...");
+      showLoading("Menyimpan & Mengunci Markah...");
 
+      const pengujiNama = document.getElementById('namaPenguji')?.value || '';
       const dataMarkah = PESILAT_TERPILIH.map((p, pIdx) => {
         const inputs = document.querySelectorAll(`.inputMarkah_${pIdx}`);
         const markahArr = Array.from(inputs).map(i => Number(i.value) || 0);
@@ -825,6 +834,7 @@
         const payload = {
           action: 'simpanMarkah',
           sheetTitle: CURRENT_SHEET_TITLE,
+          penguji: pengujiNama,
           dataMarkah: dataMarkah
         };
 
@@ -836,13 +846,27 @@
         const data = await res.json();
 
         if (data.success) {
-          alert("🔄 Markah berjaya dikemas kini.");
+          if (data.sheetVersion !== undefined) {
+            CURRENT_SHEET_VERSION = Number(data.sheetVersion);
+          }
+          PESILAT_TERPILIH = PESILAT_TERPILIH.map((p, idx) => ({
+            ...p,
+            markahArray: dataMarkah[idx].markahArray,
+            jumlah: dataMarkah[idx].jumlah
+          }));
+          setModEdit(false);
+          const statusEl = document.getElementById('autoSaveStatus');
+          if (statusEl) {
+            statusEl.innerText = "✅ Disimpan ke Sheet";
+            setTimeout(() => statusEl.innerText = "", 3000);
+          }
+          alert("✅ Markah berjaya disimpan ke Sheet dan borang dikunci semula.");
           hantarLogPenguji();
         } else {
           alert("Gagal simpan: " + data.message);
         }
       } catch(e) {
-        alert("Ralat semasa menyimpan markah.");
+        alert("Ralat semasa menyimpan markah. Sila semak sambungan internet dan cuba simpan semula.");
       } finally {
         hideLoading();
       }
@@ -946,6 +970,8 @@
       const draftData = {
         langkah: LANGKAH_SEMASA,
         sheetTitle: CURRENT_SHEET_TITLE,
+        sheetVersion: CURRENT_SHEET_VERSION,
+        isEditMode: IS_EDIT_MODE,
         penguji: document.getElementById('namaPenguji').value,
         tp: document.getElementById('pilihTaliPinggang').value,
         kump: document.getElementById('kumpulanUjian').value,
@@ -1011,6 +1037,11 @@
         CURRENT_SHEET_TITLE = draft.sheetTitle;
         document.getElementById('infoSheetBorang').innerText = "Sheet: " + CURRENT_SHEET_TITLE;
       }
+
+      if (draft.sheetVersion !== undefined) {
+        CURRENT_SHEET_VERSION = Number(draft.sheetVersion) || 0;
+      }
+      IS_EDIT_MODE = Boolean(draft.isEditMode);
     
       const kriteriaObj = DB_TETAPAN[selectTp.value] || DB_TETAPAN[draft.tp] || { kriteria: ["Penilaian Umum"], markahMaks: [100] };
       
@@ -1039,6 +1070,38 @@
         });
       }
       hantarLogPenguji();
+    }
+
+    async function segerakDataDariSheetAdmin(sheetTitle, serverVersion) {
+      if (!sheetTitle) return;
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=getSheetDataDirect&sheetName=${encodeURIComponent(sheetTitle)}`);
+        const sheetData = await res.json();
+        if (sheetData.success && Array.isArray(sheetData.pesilat)) {
+          CURRENT_SHEET_VERSION = Number(serverVersion) || Number(sheetData.sheetVersion) || CURRENT_SHEET_VERSION;
+          PESILAT_TERPILIH = sheetData.pesilat.map(p => ({
+            nama: p.nama,
+            ic: p.ic,
+            gelanggang: p.gelanggang,
+            starred: Boolean(p.starred),
+            markahArray: Array.isArray(p.markahArray) ? p.markahArray : [],
+            jumlah: Number(p.jumlah) || 0
+          }));
+          IS_EDIT_MODE = false;
+          const tp = document.getElementById('pilihTaliPinggang').value;
+          const kriteriaObj = DB_TETAPAN[tp] || {
+            kriteria: sheetData.kriteriaActive || ["Penilaian Umum"],
+            markahMaks: (sheetData.kriteriaActive || ["Penilaian Umum"]).map(() => 100)
+          };
+          binaBorangMarkah(kriteriaObj);
+          simpanSesiTempatan();
+          const statusEl = document.getElementById('autoSaveStatus');
+          if (statusEl) {
+            statusEl.innerText = "🔄 Markah dikemas kini oleh Admin";
+            setTimeout(() => statusEl.innerText = "", 4000);
+          }
+        }
+      } catch (e) {}
     }
 
     async function hantarLogPenguji() {
@@ -1090,6 +1153,8 @@
           PILIHAN_STEP2_ICS = new Set();
           MODAL_TEMP_PESILAT = [];
           CURRENT_SHEET_TITLE = "";
+          CURRENT_SHEET_VERSION = 0;
+          IS_EDIT_MODE = false;
           
           document.getElementById('namaPenguji').value = '';
           document.getElementById('pilihTaliPinggang').value = '';
@@ -1104,6 +1169,15 @@
           tunjukLangkah(1, false);
           semakStatusAuth();
           return;
+        }
+
+        // Jika Admin mengemas kini atau memulihkan markah sheet ini, tarik data terkini ke device
+        if (LANGKAH_SEMASA === 3 && CURRENT_SHEET_TITLE && data.sheetVersion !== undefined) {
+          const serverVer = Number(data.sheetVersion) || 0;
+          if (serverVer > CURRENT_SHEET_VERSION) {
+            await segerakDataDariSheetAdmin(CURRENT_SHEET_TITLE, serverVer);
+            return;
+          }
         }
 
         if (LANGKAH_SEMASA === 3 && data.draftData && data.draftData.pesilat && data.draftData.pesilat.length > 0 && !CURRENT_SHEET_TITLE) {
