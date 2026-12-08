@@ -3,425 +3,496 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard Urus Setia - Admin</title>
+  <title>Panel Kawalan Urus Setia (Admin)</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-gray-100 min-h-screen p-4 text-gray-800">
+<body class="bg-slate-950 text-slate-800 min-h-screen font-sans">
 
-  <div class="max-w-7xl mx-auto space-y-6">
+  <div class="container mx-auto p-4 md:p-6 max-w-7xl space-y-6">
     
-    <!-- TAJUK DOKUMEN -->
-    <div class="bg-slate-800 text-white p-6 rounded-xl shadow-md flex justify-between items-center flex-wrap gap-4">
+    <!-- HEADER ADMIN -->
+    <header class="bg-gradient-to-r from-red-900 to-slate-900 text-white p-6 rounded-2xl shadow-2xl border border-red-800/50 flex flex-wrap justify-between items-center gap-4">
       <div>
-        <h1 class="text-2xl font-bold">DASHBOARD URUS SETIA</h1>
-        <p class="text-xs text-slate-300">Pemantauan Aktiviti Penguji & Kawalan Sesi Ujian</p>
+        <span class="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">Urus Setia / Admin</span>
+        <h1 class="text-2xl font-black text-white mt-1">PAPAN PEMUKA PEMANTAUAN UJIAN</h1>
+        <p class="text-xs text-slate-300">Pantau peranti penguji secara langsung, kemas kini markah sheet & semak sejarah simpanan</p>
       </div>
-      <div class="flex items-center gap-2 flex-wrap">
-        <button onclick="muatLogAdmin()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded text-xs font-semibold border border-slate-500 flex items-center gap-1 transition">
-          🔄 Refresh Data
+      <div class="flex flex-wrap gap-2">
+        <button onclick="muatLogAdmin()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 font-bold px-4 py-2 rounded-xl text-xs transition shadow">
+          🔄 Segar Semula
         </button>
-        <button onclick="resetSemuaSesi()" class="bg-amber-600 hover:bg-amber-700 px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1 transition text-white font-bold">
+        <button onclick="resetSemuaPeranti()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow">
           ⚠️ Reset Semua Sesi
         </button>
-        <button onclick="padamSemuaLog()" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1 transition text-white font-bold">
-          🗑️ Padam Semua Log
-        </button>
+      </div>
+    </header>
+
+    <!-- KAD STATISTIK RINGKAS -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl text-white">
+        <div class="text-xs text-slate-400 font-bold uppercase">Peranti Aktif</div>
+        <div id="statDeviceCount" class="text-2xl font-black text-amber-400 mt-1">0</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl text-white">
+        <div class="text-xs text-slate-400 font-bold uppercase">Jumlah Sheet Ujian</div>
+        <div id="statSheetCount" class="text-2xl font-black text-emerald-400 mt-1">0</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl text-white">
+        <div class="text-xs text-slate-400 font-bold uppercase">Status Pelayan</div>
+        <div id="statServerStatus" class="text-sm font-bold text-emerald-400 mt-2">● Bersambung</div>
       </div>
     </div>
 
-    <!-- BORANG HANTAR PENGUMUMAN / NOTIFIKASI -->
-    <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-amber-500 space-y-4">
-      <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
-        <span>📢</span> Hantar Pengumuman Pop-Up Ke Penguji
-      </h2>
-      <div class="flex gap-2">
-        <input type="text" id="mesejNotif" placeholder="Tulis mesej pengumuman di sini..." class="w-full border p-2 rounded focus:ring-2 focus:ring-amber-500 focus:outline-none text-sm">
-        <button onclick="hantarNotif()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded text-sm transition whitespace-nowrap">
-          Hantar
-        </button>
-      </div>
-
-      <!-- LOG PENGUMUMAN -->
-      <div class="border-t pt-4 space-y-2">
-        <div class="flex justify-between items-center">
-          <h3 class="text-sm font-bold text-slate-700">📜 Log Pengumuman Dihantar</h3>
-          <button onclick="clearLogPengumuman()" class="bg-slate-200 hover:bg-red-600 hover:text-white text-slate-700 text-xs font-bold px-3 py-1 rounded transition">
-            🧹 Clear Log Pengumuman
+    <!-- BAHAGIAN EDIT MARKAH SHEET & SEJARAH (HISTORY) -->
+    <section class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
+        <div>
+          <h2 class="text-base font-black text-slate-800">📝 Edit Markah Sheet & Sejarah Simpanan (History)</h2>
+          <p class="text-xs text-slate-500">Pilih sheet ujian untuk edit markah secara terus atau pulihkan markah daripada sejarah simpanan.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="adminSheetSelector" onchange="muatDataSheetAdmin()" class="p-2 border rounded-xl text-xs font-bold bg-slate-50 focus:ring-2 focus:ring-amber-500 outline-none min-w-[220px]">
+            <option value="">-- Pilih Sheet Ujian --</option>
+          </select>
+          <button type="button" onclick="muatDataSheetAdmin()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-2 rounded-xl text-xs transition">
+            Muat Sheet
+          </button>
+          <button type="button" onclick="bukaModalHistorySheet()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-2 rounded-xl text-xs transition shadow">
+            🕒 Lihat History
           </button>
         </div>
-        <div id="logPengumumanContainer" class="max-h-48 overflow-y-auto space-y-1.5 bg-slate-50 border rounded-lg p-2.5 text-xs">
-          <div class="text-gray-400 italic">Memuatkan log pengumuman...</div>
+      </div>
+
+      <div id="adminSheetEditorContainer" class="hidden space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
+          <div class="text-xs text-amber-900 font-semibold">
+            Sheet Aktif: <span id="adminSelectedSheetLabel" class="font-mono font-black"></span>
+          </div>
+          <button type="button" onclick="simpanPerubahanSheetAdmin()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs shadow transition">
+            💾 Simpan Perubahan ke Sheet & Device
+          </button>
         </div>
-      </div>
-    </div>
 
-    <!-- SEKSYEN PESILAT TERBAIK (STAR) -->
-    <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-yellow-500 space-y-4">
-      <div class="flex justify-between items-center border-b pb-3">
-        <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
-          <span>⭐</span> Pesilat Terbaik Pilihan Penguji
-        </h2>
-        <span class="text-xs text-gray-500">Disusun mengikut Tali Pinggang & Kumpulan</span>
-      </div>
-      <div id="senaraiPesilatTerbaikContainer" class="space-y-6">
-        <div class="text-sm text-gray-500 italic p-2">Memuatkan senarai pesilat terbaik...</div>
-      </div>
-    </div>
-
-    <!-- JADUAL LOG PERANTI PENGUJI -->
-    <div class="bg-white p-6 rounded-xl shadow-md space-y-4">
-      <div class="flex justify-between items-center border-b pb-3 flex-wrap gap-3">
-        <h2 class="text-lg font-bold text-gray-800">📱 Log & Status Telefon Penguji (Real-Time)</h2>
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-gray-400 ml-1 hidden md:inline">| Dikemaskini setiap 1 minit</span>
+        <div class="overflow-x-auto border rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="adminSheetTableHead" class="bg-slate-800 text-white"></thead>
+            <tbody id="adminSheetTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
         </div>
       </div>
 
-      <div class="overflow-x-auto border rounded-lg">
-        <table class="w-full text-left text-sm border-collapse">
-          <thead class="bg-slate-100 text-slate-700">
-            <tr>
-              <th class="p-3 border">ID Peranti</th>
-              <th class="p-3 border">Nama Penguji</th>
-              <th class="p-3 border">Tali Pinggang Diuji</th>
-              <th class="p-3 border">Senarai Pesilat</th>
-              <th class="p-3 border">Kemaskini Terakhir</th>
-              <th class="p-3 border text-center">Tindakan</th>
-            </tr>
-          </thead>
-          <tbody id="jadualLog">
-            <tr>
-              <td colspan="6" class="p-4 text-center text-gray-500">Memuatkan data peranti...</td>
-            </tr>
-          </tbody>
-        </table>
+      <div id="adminSheetEmptyHint" class="text-center text-xs text-slate-400 py-4">
+        Pilih mana-mana tab sheet ujian di atas untuk melihat, mengedit markah, atau memulihkan sejarah simpanan.
       </div>
-    </div>
+    </section>
+
+    <!-- PENGUMUMAN URUS SETIA -->
+    <section class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h2 class="text-base font-black text-slate-800">📢 Hantar Pengumuman ke Semua Peranti</h2>
+        <button onclick="kosongkanLogNotif()" class="text-xs text-red-600 hover:underline font-bold">Kosongkan Log</button>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input type="text" id="inputNotifAdmin" placeholder="Tulis mesej pengumuman kepada semua penguji..." class="flex-1 p-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-amber-500">
+        <button onclick="hantarNotifAdmin()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow transition">
+          Hantar Pengumuman
+        </button>
+      </div>
+      <div id="notifLogsContainer" class="space-y-1 max-h-32 overflow-y-auto text-xs text-slate-600"></div>
+    </section>
+
+    <!-- SENARAI LOG PERANTI PENGUJI -->
+    <section class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h2 class="text-base font-black text-slate-800">📱 Status Peranti Penguji Langsung</h2>
+        <button onclick="padamSemuaLog()" class="text-xs text-red-600 hover:underline font-bold">Padam Semua Log</button>
+      </div>
+      <div id="deviceLogsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
 
   </div>
 
+  <!-- MODAL SEJARAH (HISTORY) SHEET -->
+  <div id="historySheetModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 hidden">
+    <div class="bg-white rounded-2xl p-5 max-w-3xl w-full shadow-2xl space-y-3 max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex justify-between items-center border-b pb-2">
+        <div>
+          <h3 class="text-base font-black text-slate-800">🕒 Sejarah Simpanan Markah (History)</h3>
+          <p id="historyModalSheetTitle" class="text-xs text-amber-600 font-mono font-bold"></p>
+        </div>
+        <button onclick="tutupModalHistorySheet()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div id="historyListContainer" class="flex-1 overflow-y-auto space-y-3 p-1"></div>
+    </div>
+  </div>
+
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyX2Rr1GDkFHPxUbn013U0ekAQoVYf0wRMDhvN2LFgb966zjkchGGDYcEE1hQGw0gew9Q/exec"; 
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwsI5DClkOpN0im4aRJ7jDVeJABMV-0Ot9AIe9G7uz75jHAw0kpPqyMVQylhladj9OstA/exec";
+
+    let ADMIN_CURRENT_SHEET = "";
+    let ADMIN_CURRENT_KRITERIA = [];
+    let ADMIN_CURRENT_PESILAT = [];
+    let ADMIN_SHEET_HISTORY = [];
 
     window.onload = function() {
       muatLogAdmin();
-      // Dikemaskini automatik setiap 1 minit (60000 milisaat)
-      setInterval(muatLogAdmin, 60000);
+      setInterval(muatLogAdmin, 10000);
     };
 
     async function muatLogAdmin() {
       try {
-        const res = await fetch(APPS_SCRIPT_URL + "?action=getAdminLogs");
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=getAdminLogs`);
         const data = await res.json();
-        
-        if (data.success) {
-          if (data.logs) {
-            paparLog(data.logs);
-            paparPesilatTerbaik(data.logs);
-          }
-          paparLogPengumuman(data.notifLogs || []);
-        }
+        if (!data.success) return;
+
+        const logs = data.logs || {};
+        const sheetList = data.sheetList || [];
+        const notifLogs = data.notifLogs || [];
+
+        const devKeys = Object.keys(logs);
+        document.getElementById('statDeviceCount').innerText = devKeys.length;
+        document.getElementById('statSheetCount').innerText = sheetList.length;
+
+        isiDropdownSheetAdmin(sheetList);
+        paparLogPeranti(logs, sheetList);
+        paparLogNotif(notifLogs);
       } catch (e) {
-        console.error("Gagal muat log admin", e);
+        document.getElementById('statServerStatus').innerText = "● Ralat Sambungan";
+        document.getElementById('statServerStatus').className = "text-sm font-bold text-red-400 mt-2";
       }
     }
 
-    function paparLogPengumuman(notifLogs) {
-      const container = document.getElementById('logPengumumanContainer');
-      if (!Array.isArray(notifLogs) || notifLogs.length === 0) {
-        container.innerHTML = `<div class="text-gray-400 italic">Tiada log pengumuman direkodkan.</div>`;
+    function isiDropdownSheetAdmin(sheetList) {
+      const sel = document.getElementById('adminSheetSelector');
+      const prevVal = sel.value;
+      sel.innerHTML = '<option value="">-- Pilih Sheet Ujian --</option>';
+      sheetList.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      });
+      if (prevVal && sheetList.includes(prevVal)) {
+        sel.value = prevVal;
+      }
+    }
+
+    async function muatDataSheetAdmin() {
+      const sheetName = document.getElementById('adminSheetSelector').value;
+      const editorBox = document.getElementById('adminSheetEditorContainer');
+      const emptyHint = document.getElementById('adminSheetEmptyHint');
+
+      if (!sheetName) {
+        ADMIN_CURRENT_SHEET = "";
+        editorBox.classList.add('hidden');
+        emptyHint.classList.remove('hidden');
         return;
       }
 
-      container.innerHTML = notifLogs.map((item, idx) => `
-        <div class="flex justify-between items-start gap-3 bg-white border rounded p-2">
-          <div class="font-medium text-slate-800 break-words flex-1">${idx + 1}. ${item.message}</div>
-          <div class="text-[11px] text-slate-400 font-mono whitespace-nowrap">${item.timeStr || '-'}</div>
-        </div>
-      `).join('');
-    }
+      ADMIN_CURRENT_SHEET = sheetName;
+      document.getElementById('adminSelectedSheetLabel').innerText = sheetName;
 
-    async function clearLogPengumuman() {
-      if (!confirm("Pasti mahu mengosongkan semua log pengumuman?")) return;
       try {
-        const res = await fetch(APPS_SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'clearNotifLogs' })
-        });
-        const result = await res.json();
-        if (result.success) {
-          muatLogAdmin();
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=getSheetDataDirect&sheetName=${encodeURIComponent(sheetName)}`);
+        const data = await res.json();
+        if (!data.success) {
+          alert(data.message || "Gagal memuatkan data sheet.");
+          return;
         }
-      } catch(e) {
-        alert("Gagal mengosongkan log pengumuman.");
+
+        ADMIN_CURRENT_KRITERIA = data.kriteriaActive || [];
+        ADMIN_CURRENT_PESILAT = data.pesilat || [];
+
+        renderJadualEditorAdmin();
+        editorBox.classList.remove('hidden');
+        emptyHint.classList.add('hidden');
+      } catch (e) {
+        alert("Ralat memuatkan data sheet.");
       }
     }
 
-    function rawatSenaraiPesilat(pesilatData) {
-      let listPesilat = [];
-      if (pesilatData) {
-        if (Array.isArray(pesilatData)) {
-          listPesilat = pesilatData;
-        } else if (typeof pesilatData === 'string' && pesilatData.trim() !== '-' && pesilatData.trim() !== '') {
-          try {
-            const parsed = JSON.parse(pesilatData);
-            if (Array.isArray(parsed)) {
-              listPesilat = parsed;
-            } else if (typeof parsed === 'object') {
-              listPesilat = [parsed];
-            }
-          } catch(e) {
-            listPesilat = pesilatData.split(',').map(s => ({ nama: s.trim() }));
-          }
-        } else if (typeof pesilatData === 'object' && pesilatData !== null) {
-          listPesilat = [pesilatData];
-        }
-      }
-      return listPesilat;
-    }
+    function renderJadualEditorAdmin() {
+      const thead = document.getElementById('adminSheetTableHead');
+      const tbody = document.getElementById('adminSheetTableBody');
 
-    function paparPesilatTerbaik(logsObj) {
-      const container = document.getElementById('senaraiPesilatTerbaikContainer');
-      const keys = Object.keys(logsObj);
-      
-      let groupedData = {};
-      let adaPesilatStar = false;
+      thead.innerHTML = `
+        <tr>
+          <th class="p-2.5">#</th>
+          <th class="p-2.5">Star</th>
+          <th class="p-2.5">Nama Pesilat</th>
+          <th class="p-2.5">No. IC</th>
+          <th class="p-2.5">Gelanggang</th>
+          ${ADMIN_CURRENT_KRITERIA.map(k => `<th class="p-2.5 text-center">${k}</th>`).join('')}
+          <th class="p-2.5 text-center bg-amber-600">Jumlah</th>
+        </tr>
+      `;
 
-      keys.forEach(devId => {
-        const item = logsObj[devId];
-        const peringkat = item.peringkat || 'Lain-lain';
-        const namaPenguji = item.penguji || 'Tanpa Nama';
-        const kumpulan = item.kumpulan || 'Kumpulan Utama';
-        let listPesilat = rawatSenaraiPesilat(item.pesilat);
-
-        listPesilat.forEach(p => {
-          if (p && typeof p === 'object' && (p.starred === true || p.starred === 'true' || p.starred == 1)) {
-            adaPesilatStar = true;
-            
-            if (!groupedData[peringkat]) {
-              groupedData[peringkat] = {};
-            }
-            if (!groupedData[peringkat][kumpulan]) {
-              groupedData[peringkat][kumpulan] = {
-                penguji: namaPenguji,
-                pesilatList: []
-              };
-            }
-            
-            groupedData[peringkat][kumpulan].pesilatList.push({
-              nama: p.nama || '-',
-              ic: p.ic || '-',
-              gelanggang: p.gelanggang || kumpulan,
-              jumlah: p.jumlah !== undefined ? p.jumlah : '-'
-            });
-          }
-        });
-      });
-
-      if (!adaPesilatStar) {
-        container.innerHTML = `<div class="text-center text-sm text-gray-400 italic py-4">Tiada pesilat ditandakan sebagai cemerlang (star) setakat ini.</div>`;
+      if (ADMIN_CURRENT_PESILAT.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${6 + ADMIN_CURRENT_KRITERIA.length}" class="p-4 text-center text-slate-400">Tiada rekod pesilat dalam sheet ini.</td></tr>`;
         return;
       }
 
-      let htmlContent = "";
-      Object.keys(groupedData).forEach(peringkat => {
-        htmlContent += `
-          <div class="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
-            <h3 class="text-md font-extrabold text-amber-800 uppercase tracking-wide border-b border-amber-200 pb-2">
-              🥋 ${peringkat}
-            </h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        `;
-
-        Object.keys(groupedData[peringkat]).forEach(kump => {
-          const kumpData = groupedData[peringkat][kump];
-          let namaKumpulanLabel = kump.toLowerCase().includes('kumpulan') ? kump : `Kumpulan ${kump}`;
-
-          htmlContent += `
-            <div class="bg-white border-2 border-amber-300 rounded-xl p-4 shadow-sm space-y-3 relative">
-              <div class="absolute top-3 right-3 text-xl">⭐</div>
-              <div class="font-bold text-slate-800 text-sm">
-                ${namaKumpulanLabel} (${kumpData.penguji})
-              </div>
-              <div class="space-y-3 border-t border-amber-100 pt-2">
-          `;
-
-          kumpData.pesilatList.forEach(p => {
-            htmlContent += `
-              <div class="bg-amber-50/60 p-2.5 rounded-lg border border-amber-200/60 text-xs space-y-1">
-                <div><b>Nama Pesilat:</b> <span class="text-gray-900 font-semibold">${p.nama}</span></div>
-                <div><b>IC:</b> ${p.ic}</div>
-                <div><b>Gelanggang:</b> ${p.gelanggang}</div>
-                <div><b>Jumlah Markah:</b> <span class="font-bold text-amber-600">${p.jumlah}</span></div>
-              </div>
-            `;
-          });
-
-          htmlContent += `</div></div>`;
-        });
-
-        htmlContent += `</div></div>`;
-      });
-
-      container.innerHTML = htmlContent;
-    }
-
-    function paparLog(logsObj) {
-      const tbody = document.getElementById('jadualLog');
-      const keys = Object.keys(logsObj);
-
-      if (keys.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-500">Tiada aktiviti peranti direkodkan lagi.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = keys.map(devId => {
-        const item = logsObj[devId];
-        const isReset = item.status === 'RESET_REQUESTED';
-
-        let listPesilatObj = rawatSenaraiPesilat(item.pesilat);
-        let listNama = listPesilatObj.map(p => {
-          if (typeof p === 'object' && p !== null) {
-            const isStarred = p.starred === true || p.starred === 'true' || p.starred == 1;
-            return (p.nama || '-') + (isStarred ? ' ⭐' : '');
-          }
-          return String(p);
-        });
-        listNama = listNama.filter(p => p && p !== '-' && p !== 'null' && p !== 'undefined');
-
-        let htmlPesilat = `<span class="text-gray-400 italic text-xs">- Tiada Pesilat -</span>`;
-        if (listNama.length > 0) {
-          htmlPesilat = `
-            <div class="max-h-32 overflow-y-auto space-y-1 p-1.5 bg-gray-50 rounded border border-gray-200 text-xs min-w-[180px]">
-              ${listNama.map((nama, idx) => `
-                <div class="truncate text-slate-700 font-medium border-b border-gray-200 last:border-0 pb-0.5">
-                  ${idx + 1}. ${nama}
-                </div>
-              `).join('')}
-            </div>
-          `;
-        }
-
+      tbody.innerHTML = ADMIN_CURRENT_PESILAT.map((p, idx) => {
+        const total = (p.markahArray || []).reduce((a, b) => a + (Number(b) || 0), 0);
         return `
-          <tr class="border-b hover:bg-slate-50">
-            <td class="p-3 border font-mono text-xs text-slate-600 align-top">${devId}</td>
-            <td class="p-3 border font-bold text-gray-800 align-top">${isReset ? '-' : (item.penguji || '-')}</td>
-            <td class="p-3 border align-top">
-              <span class="px-2 py-1 rounded text-xs font-semibold inline-block ${isReset ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-800'}">
-                ${isReset ? 'Kosong / Reset' : (item.peringkat || '-')}
-              </span>
+          <tr class="hover:bg-slate-50">
+            <td class="p-2 font-bold text-slate-500">${idx + 1}</td>
+            <td class="p-2 text-center">
+              <button type="button" onclick="toggleAdminStar(${idx})" class="text-base">${p.starred ? '⭐' : '☆'}</button>
             </td>
-            <td class="p-3 border align-top max-w-xs">${isReset ? '<span class="text-gray-400 italic text-xs">- Kosong -</span>' : htmlPesilat}</td>
-            <td class="p-3 border text-xs text-gray-500 align-top">${item.lastUpdate || '-'}</td>
-            <td class="p-3 border text-center align-top">
-              <div class="flex flex-col gap-1.5 items-center justify-center w-full">
-                <button onclick="resetSesiPeranti('${devId}')" class="bg-amber-600 hover:bg-amber-700 text-white px-2 py-1 rounded text-xs font-bold transition w-full" title="Reset Sesi Peranti">
-                  Reset
-                </button>
-                <button onclick="padamLogPeranti('${devId}')" class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-xs font-bold transition w-full" title="Padam Log Peranti Ini">
-                  🗑️ Padam
-                </button>
-              </div>
-            </td>
+            <td class="p-2 font-bold text-slate-800">${p.nama}</td>
+            <td class="p-2 font-mono text-slate-600">${p.ic}</td>
+            <td class="p-2 text-slate-600">${p.gelanggang}</td>
+            ${ADMIN_CURRENT_KRITERIA.map((k, kIdx) => `
+              <td class="p-1.5 text-center">
+                <input type="number" min="0" value="${p.markahArray[kIdx] !== undefined ? p.markahArray[kIdx] : 0}"
+                       oninput="ubahMarkahAdmin(${idx}, ${kIdx}, this.value)"
+                       class="w-16 p-1 border rounded text-center font-bold focus:ring-2 focus:ring-amber-500 outline-none">
+              </td>
+            `).join('')}
+            <td id="adminJumlah_${idx}" class="p-2 text-center font-black text-amber-700 bg-amber-50">${total}</td>
           </tr>
         `;
       }).join('');
     }
 
-    async function hantarNotif() {
-      const mesej = document.getElementById('mesejNotif').value.trim();
-      if (!mesej) return alert("Sila masukkan mesej.");
-      const nowMs = Date.now();
-      const uniqueNotifId = "NOTIF_" + nowMs;
-
-      try {
-        const res = await fetch(APPS_SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'sendNotif', message: mesej, id: uniqueNotifId, sentAt: nowMs })
-        });
-        const result = await res.json();
-        if (result.success) {
-          alert("✅ Pengumuman berjaya dihantar.");
-          document.getElementById('mesejNotif').value = "";
-          muatLogAdmin();
-        }
-      } catch(e) {
-        alert("Gagal menghantar notifikasi.");
-      }
+    function toggleAdminStar(idx) {
+      const cur = ADMIN_CURRENT_PESILAT[idx].starred;
+      ADMIN_CURRENT_PESILAT.forEach(p => p.starred = false);
+      ADMIN_CURRENT_PESILAT[idx].starred = !cur;
+      renderJadualEditorAdmin();
     }
 
-    async function resetSesiPeranti(devId) {
-      if (!confirm(`Pasti mahu mereset sesi peranti [${devId}]?`)) return;
-      try {
-        const res = await fetch(APPS_SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'resetDevice', deviceId: devId, resetType: 'session' })
-        });
-        const result = await res.json();
-        if (result.success) {
-          alert("✅ Arahan reset dihantar. Maklumat penguji dan peranti akan dikosongkan.");
-          muatLogAdmin();
-        }
-      } catch(e) {
-        alert("Gagal mereset peranti.");
-      }
+    function ubahMarkahAdmin(pIdx, kIdx, val) {
+      const num = Number(val) || 0;
+      if (!ADMIN_CURRENT_PESILAT[pIdx].markahArray) ADMIN_CURRENT_PESILAT[pIdx].markahArray = [];
+      ADMIN_CURRENT_PESILAT[pIdx].markahArray[kIdx] = num;
+      const total = ADMIN_CURRENT_PESILAT[pIdx].markahArray.reduce((a, b) => a + (Number(b) || 0), 0);
+      ADMIN_CURRENT_PESILAT[pIdx].jumlah = total;
+      const totalEl = document.getElementById(`adminJumlah_${pIdx}`);
+      if (totalEl) totalEl.innerText = total;
     }
 
-    async function padamLogPeranti(devId) {
-      if (!confirm(`Adakah anda pasti mahu memadam log peranti [${devId}]?`)) return;
+    async function simpanPerubahanSheetAdmin() {
+      if (!ADMIN_CURRENT_SHEET) return alert("Sila pilih sheet terlebih dahulu.");
+      if (!confirm(`Simpan perubahan markah ke sheet "${ADMIN_CURRENT_SHEET}" dan kemas kini paparan peranti penguji?`)) return;
+
       try {
         const res = await fetch(APPS_SCRIPT_URL, {
           method: 'POST',
-          body: JSON.stringify({ action: 'deleteDeviceLog', deviceId: devId })
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminSaveSheet',
+            sheetTitle: ADMIN_CURRENT_SHEET,
+            sourceLabel: 'ADMIN',
+            dataMarkah: ADMIN_CURRENT_PESILAT
+          })
         });
-        const result = await res.json();
-        if (result.success) {
-          alert("✅ Log peranti berjaya dipadam.");
+        const data = await res.json();
+        if (data.success) {
+          alert("✅ " + data.message);
           muatLogAdmin();
         } else {
-          alert("Gagal: " + result.message);
+          alert("Gagal simpan: " + data.message);
         }
-      } catch(e) {
-        alert("Ralat semasa memadam log.");
+      } catch (e) {
+        alert("Ralat rangkaian semasa menyimpan perubahan sheet.");
       }
     }
 
-    async function resetSemuaSesi() {
-      if (!confirm("⚠️ AMARAN: Pastikan anda mahu MERESET SEMUA sesi peranti yang bersambung sekarang?")) return;
+    async function bukaModalHistorySheet() {
+      const sheetName = document.getElementById('adminSheetSelector').value;
+      if (!sheetName) return alert("Sila pilih sheet ujian terlebih dahulu untuk melihat history.");
+
+      document.getElementById('historyModalSheetTitle').innerText = "Sheet: " + sheetName;
+      const container = document.getElementById('historyListContainer');
+      container.innerHTML = `<p class="text-center text-xs text-slate-500 py-6">Memuatkan sejarah simpanan...</p>`;
+      document.getElementById('historySheetModal').classList.remove('hidden');
+
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=getSheetHistory&sheetName=${encodeURIComponent(sheetName)}`);
+        const data = await res.json();
+        ADMIN_SHEET_HISTORY = (data.success && Array.isArray(data.history)) ? data.history : [];
+
+        if (ADMIN_SHEET_HISTORY.length === 0) {
+          container.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">Belum ada sejarah simpanan direkodkan untuk sheet ini.</p>`;
+          return;
+        }
+
+        container.innerHTML = ADMIN_SHEET_HISTORY.map((h, hIdx) => {
+          const ringkasan = (h.pesilat || []).map(p => `${p.starred ? '⭐ ' : ''}${p.nama}: <b>${p.jumlah}</b>`).join(' | ');
+          return `
+            <div class="border rounded-xl p-3 bg-slate-50 space-y-2">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <span class="text-xs font-black text-slate-800">${h.timeStr || '-'}</span>
+                  <span class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${h.source || 'SIMPANAN'}</span>
+                </div>
+                <button type="button" onclick="pulihHistorySheet(${hIdx})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs shadow transition">
+                  ♻️ Pulihkan (Restore)
+                </button>
+              </div>
+              <div class="text-[11px] text-slate-600 leading-relaxed bg-white p-2 rounded border">
+                ${ringkasan || 'Tiada data pesilat'}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        container.innerHTML = `<p class="text-center text-xs text-red-500 py-6">Gagal memuatkan sejarah simpanan.</p>`;
+      }
+    }
+
+    function tutupModalHistorySheet() {
+      document.getElementById('historySheetModal').classList.add('hidden');
+    }
+
+    async function pulihHistorySheet(hIdx) {
+      const rekod = ADMIN_SHEET_HISTORY[hIdx];
+      if (!rekod || !ADMIN_CURRENT_SHEET) return;
+      if (!confirm(`Pulihkan markah bertarikh ${rekod.timeStr} ke sheet "${ADMIN_CURRENT_SHEET}" dan kemas kini pada peranti penguji?`)) return;
+
       try {
         const res = await fetch(APPS_SCRIPT_URL, {
           method: 'POST',
-          body: JSON.stringify({ action: 'resetAllDevices' })
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminSaveSheet',
+            sheetTitle: ADMIN_CURRENT_SHEET,
+            sourceLabel: 'RESTORE (' + (rekod.timeStr || '') + ')',
+            dataMarkah: rekod.pesilat
+          })
         });
-        const result = await res.json();
-        if (result.success) {
-          alert("✅ Semua sesi peranti berjaya di-reset.");
+        const data = await res.json();
+        if (data.success) {
+          alert("✅ Markah berjaya dipulihkan ke Sheet dan peranti penguji!");
+          tutupModalHistorySheet();
+          await muatDataSheetAdmin();
           muatLogAdmin();
         } else {
-          alert("Gagal: " + (result.message || "Ralat tidak diketahui"));
+          alert("Gagal memulihkan markah: " + data.message);
         }
-      } catch(e) {
-        alert("Ralat semasa mereset semua sesi.");
+      } catch (e) {
+        alert("Ralat rangkaian semasa memulihkan sejarah markah.");
       }
+    }
+
+    function paparLogPeranti(logs, sheetList) {
+      const container = document.getElementById('deviceLogsContainer');
+      const keys = Object.keys(logs);
+
+      if (keys.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 col-span-2 text-center py-6">Tiada peranti penguji aktif buat masa ini.</p>`;
+        return;
+      }
+
+      container.innerHTML = keys.map(devId => {
+        const item = logs[devId];
+        const pesilatArr = item.pesilat || [];
+        return `
+          <div class="border rounded-xl p-4 bg-slate-50 space-y-2 shadow-sm">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <span class="font-mono text-xs font-black bg-slate-900 text-amber-400 px-2 py-0.5 rounded">${devId}</span>
+                <div class="font-bold text-sm text-slate-800 mt-1">${item.penguji || 'Belum Key-in'}</div>
+                <div class="text-xs text-slate-500">${item.peringkat || '-'} • Kumpulan ${item.kumpulan || '-'}</div>
+              </div>
+              <div class="flex gap-1">
+                <button onclick="resetSatuPeranti('${devId}')" class="bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">Reset</button>
+                <button onclick="padamSatuLog('${devId}')" class="bg-red-500 hover:bg-red-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">Padam</button>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-600 font-mono">Sheet: ${item.sheetTitle || '-'}</div>
+            <div class="text-[11px] text-slate-500">Pesilat (${pesilatArr.length}): ${pesilatArr.map(p => `${p.starred ? '⭐ ' : ''}${p.nama} (${p.jumlah || 0})`).join(', ') || '-'}</div>
+            <div class="text-[10px] text-slate-400">Kemas kini terakhir: ${item.lastUpdate || '-'}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function paparLogNotif(notifLogs) {
+      const container = document.getElementById('notifLogsContainer');
+      if (!notifLogs || notifLogs.length === 0) {
+        container.innerHTML = `<p class="text-slate-400 italic">Tiada rekod pengumuman.</p>`;
+        return;
+      }
+      container.innerHTML = notifLogs.map(n => `
+        <div class="p-2 bg-slate-50 border rounded-lg flex justify-between gap-2">
+          <span class="font-medium text-slate-700">${n.message}</span>
+          <span class="text-[10px] text-slate-400 whitespace-nowrap">${n.timeStr || ''}</span>
+        </div>
+      `).join('');
+    }
+
+    async function hantarNotifAdmin() {
+      const input = document.getElementById('inputNotifAdmin');
+      const msg = input.value.trim();
+      if (!msg) return alert("Sila tulis mesej pengumuman.");
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'sendNotif', message: msg, sentAt: Date.now() })
+        });
+        const data = await res.json();
+        if (data.success) {
+          input.value = '';
+          muatLogAdmin();
+        }
+      } catch (e) {
+        alert("Gagal menghantar pengumuman.");
+      }
+    }
+
+    async function kosongkanLogNotif() {
+      if (!confirm("Kosongkan semua log pengumuman?")) return;
+      await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'clearNotifLogs' })
+      });
+      muatLogAdmin();
+    }
+
+    async function resetSatuPeranti(deviceId) {
+      if (!confirm(`Reset sesi peranti ${deviceId}?`)) return;
+      await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'resetDevice', deviceId: deviceId })
+      });
+      muatLogAdmin();
+    }
+
+    async function resetSemuaPeranti() {
+      if (!confirm("Reset SEMUA sesi peranti penguji ke skrin awal?")) return;
+      await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'resetAllDevices' })
+      });
+      muatLogAdmin();
+    }
+
+    async function padamSatuLog(deviceId) {
+      if (!confirm(`Padam log peranti ${deviceId}?`)) return;
+      await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'deleteDeviceLog', deviceId: deviceId })
+      });
+      muatLogAdmin();
     }
 
     async function padamSemuaLog() {
-      if (!confirm("🗑️ AMARAN: Adakah anda pasti mahu MEMADAM SEMUA LOG peranti daripada sistem? Tindakan ini tidak boleh undur.")) return;
-      try {
-        const res = await fetch(APPS_SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({ action: 'deleteAllDeviceLogs' })
-        });
-        const result = await res.json();
-        if (result.success) {
-          alert("✅ Semua log peranti berjaya dipadam.");
-          muatLogAdmin();
-        } else {
-          alert("Gagal: " + (result.message || "Ralat tidak diketahui"));
-        }
-      } catch(e) {
-        alert("Ralat semasa memadam semua log.");
-      }
+      if (!confirm("Padam semua rekod log peranti?")) return;
+      await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'deleteAllDeviceLogs' })
+      });
+      muatLogAdmin();
     }
   </script>
 </body>
