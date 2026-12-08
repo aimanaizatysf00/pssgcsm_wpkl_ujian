@@ -8,6 +8,27 @@
 </head>
 <body class="bg-slate-950 text-slate-800 min-h-screen font-sans">
 
+  <!-- SKRIN KUNCI / PASSWORD ADMIN -->
+  <div id="adminAuthLockScreen" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border-t-8 border-red-700 space-y-4">
+      <div class="text-center space-y-1">
+        <div class="text-3xl">🔐</div>
+        <h2 class="text-lg font-black text-slate-800">Pengesahan Akses Urus Setia</h2>
+        <p class="text-xs text-slate-500">Sila masukkan kata laluan pentadbir untuk mengakses Panel Kawalan Admin</p>
+      </div>
+      <form onsubmit="semakPasswordAdmin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kata Laluan Admin</label>
+          <input type="password" id="inputPasswordAdmin" required placeholder="Masukkan kata laluan..." class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-red-600 outline-none text-sm font-semibold">
+        </div>
+        <p id="adminAuthErrorMsg" class="text-xs text-red-600 font-semibold hidden">Kata laluan tidak sah. Sila cuba semula.</p>
+        <button type="submit" class="w-full py-2.5 bg-red-700 hover:bg-red-800 text-white font-bold rounded-xl shadow-md transition text-sm">
+          Log Masuk Panel Admin ➔
+        </button>
+      </form>
+    </div>
+  </div>
+
   <div class="container mx-auto p-4 md:p-6 max-w-7xl space-y-6">
     
     <!-- HEADER ADMIN -->
@@ -15,11 +36,11 @@
       <div>
         <span class="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">Admin</span>
         <h1 class="text-2xl font-black text-white mt-1">PAPAN PEMUKA PEMANTAUAN UJIAN</h1>
-        <p class="text-xs text-slate-300">Pantau peranti penguji secara langsung, kemas kini markah sheet & semak sejarah simpanan</p>
+        <p class="text-xs text-slate-300">Pemantauan peranti penguji secara langsung, pengemaskinian markah helaian serta semakan sejarah simpanan</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button onclick="muatLogAdmin()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 font-bold px-4 py-2 rounded-xl text-xs transition shadow">
-          🔄 Segar Semula
+          🔄 Muat Semula Data
         </button>
       </div>
     </header>
@@ -31,7 +52,7 @@
         <div id="statDeviceCount" class="text-2xl font-black text-amber-400 mt-1">0</div>
       </div>
       <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl text-white">
-        <div class="text-xs text-slate-400 font-bold uppercase">Jumlah Sheet Ujian</div>
+        <div class="text-xs text-slate-400 font-bold uppercase">Jumlah Helaian Ujian</div>
         <div id="statSheetCount" class="text-2xl font-black text-emerald-400 mt-1">0</div>
       </div>
       <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl text-white">
@@ -43,11 +64,11 @@
     <!-- PENGUMUMAN URUS SETIA -->
     <section class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
       <div class="flex justify-between items-center border-b pb-2">
-        <h2 class="text-base font-black text-slate-800">📢 Hantar Pengumuman ke Semua Peranti</h2>
-        <button onclick="kosongkanLogNotif()" class="text-xs text-red-600 hover:underline font-bold">Kosongkan Log</button>
+        <h2 class="text-base font-black text-slate-800">📢 Pengumuman Rasmi Urus Setia</h2>
+        <button onclick="kosongkanLogNotif()" class="text-xs text-red-600 hover:underline font-bold">Kosongkan Rekod Pengumuman</button>
       </div>
       <div class="flex flex-col sm:flex-row gap-2">
-        <input type="text" id="inputNotifAdmin" placeholder="Tulis mesej pengumuman kepada semua penguji..." class="flex-1 p-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-amber-500">
+        <input type="text" id="inputNotifAdmin" placeholder="Masukkan mesej pengumuman rasmi untuk semua peranti penguji..." class="flex-1 p-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-amber-500">
         <button onclick="hantarNotifAdmin()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow transition">
           Hantar Pengumuman
         </button>
@@ -59,18 +80,18 @@
     <section class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
       <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
         <div>
-          <h2 class="text-base font-black text-slate-800">📝 Edit Markah Sheet & Sejarah Simpanan (History)</h2>
-          <p class="text-xs text-slate-500">Pilih sheet ujian untuk edit markah secara terus atau pulihkan markah daripada sejarah simpanan.</p>
+          <h2 class="text-base font-black text-slate-800">📝 Penyuntingan Markah Helaian & Sejarah Simpanan (History)</h2>
+          <p class="text-xs text-slate-500">Pilih helaian ujian untuk menyunting markah secara langsung atau memulihkan rekod daripada sejarah simpanan.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <select id="adminSheetSelector" onchange="muatDataSheetAdmin()" class="p-2 border rounded-xl text-xs font-bold bg-slate-50 focus:ring-2 focus:ring-amber-500 outline-none min-w-[220px]">
-            <option value="">-- Pilih Sheet Ujian --</option>
+            <option value="">-- Pilih Helaian Ujian --</option>
           </select>
           <button type="button" onclick="muatDataSheetAdmin()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-2 rounded-xl text-xs transition">
-            Muat Sheet
+            Papar Helaian
           </button>
           <button type="button" onclick="bukaModalHistorySheet()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-2 rounded-xl text-xs transition shadow">
-            🕒 Lihat History
+            🕒 Sejarah Simpanan
           </button>
         </div>
       </div>
@@ -78,10 +99,10 @@
       <div id="adminSheetEditorContainer" class="hidden space-y-3">
         <div class="flex flex-wrap justify-between items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
           <div class="text-xs text-amber-900 font-semibold">
-            Sheet Aktif: <span id="adminSelectedSheetLabel" class="font-mono font-black"></span>
+            Helaian Terpilih: <span id="adminSelectedSheetLabel" class="font-mono font-black"></span>
           </div>
           <button type="button" onclick="simpanPerubahanSheetAdmin()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs shadow transition">
-            💾 Simpan Perubahan ke Sheet & Device
+            💾 Simpan Perubahan ke Helaian & Peranti
           </button>
         </div>
 
@@ -94,7 +115,7 @@
       </div>
 
       <div id="adminSheetEmptyHint" class="text-center text-xs text-slate-400 py-4">
-        Pilih mana-mana tab sheet ujian di atas untuk melihat, mengedit markah, atau memulihkan sejarah simpanan.
+        Sila pilih helaian ujian di atas untuk menyemak, menyunting markah atau memulihkan sejarah simpanan.
       </div>
     </section>
 
@@ -102,8 +123,8 @@
     <section class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
       <div class="flex justify-between items-center border-b pb-2">
         <div>
-          <h2 class="text-base font-black text-slate-800">⭐ Pesilat Terbaik Mengikut Tali Pinggang</h2>
-          <p class="text-xs text-slate-500">Memaparkan pesilat bertanda bintang (⭐) bagi setiap peringkat tali pinggang.</p>
+          <h2 class="text-base font-black text-slate-800">⭐ Senarai Peserta Cemerlang Mengikut Peringkat Tali Pinggang</h2>
+          <p class="text-xs text-slate-500">Paparan peserta yang ditandakan bintang (⭐) mengikut peringkat tali pinggang yang dinilai.</p>
         </div>
       </div>
       <div id="pesilatTerbaikContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
@@ -112,12 +133,12 @@
     <!-- SENARAI LOG PERANTI PENGUJI -->
     <section class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
       <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
-        <h2 class="text-base font-black text-slate-800">📱 Status Peranti Penguji Langsung</h2>
+        <h2 class="text-base font-black text-slate-800">📱 Pemantauan Status Peranti Penguji</h2>
         <div class="flex items-center gap-3">
           <button onclick="resetSemuaPeranti()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition shadow">
-            ⚠️ Reset Semua Sesi
+            ⚠️ Tetapkan Semula Semua Sesi
           </button>
-          <button onclick="padamSemuaLog()" class="text-xs text-red-600 hover:underline font-bold">Padam Semua Log</button>
+          <button onclick="padamSemuaLog()" class="text-xs text-red-600 hover:underline font-bold">Padam Semua Rekod Log</button>
         </div>
       </div>
       <div id="deviceLogsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -141,6 +162,7 @@
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwsI5DClkOpN0im4aRJ7jDVeJABMV-0Ot9AIe9G7uz75jHAw0kpPqyMVQylhladj9OstA/exec";
+    const ADMIN_PASSWORD = "adminpssgcsmwpkl";
 
     const SENARAI_TALI_PINGGANG_LALAI = [
       "Pra Awan Putih",
@@ -159,12 +181,45 @@
     let ADMIN_CURRENT_PESILAT = [];
     let ADMIN_SHEET_HISTORY = [];
 
+    function semakStatusAuthAdmin() {
+      const unlocked = sessionStorage.getItem('SILAT_ADMIN_AUTH_OK') === '1';
+      document.getElementById('adminAuthLockScreen').classList.toggle('hidden', unlocked);
+      if (!unlocked) {
+        setTimeout(() => {
+          const inp = document.getElementById('inputPasswordAdmin');
+          if (inp) inp.focus();
+        }, 50);
+      }
+      return unlocked;
+    }
+
+    function semakPasswordAdmin(e) {
+      e.preventDefault();
+      const val = document.getElementById('inputPasswordAdmin').value;
+      const errEl = document.getElementById('adminAuthErrorMsg');
+      if (val === ADMIN_PASSWORD) {
+        sessionStorage.setItem('SILAT_ADMIN_AUTH_OK', '1');
+        errEl.classList.add('hidden');
+        document.getElementById('inputPasswordAdmin').value = '';
+        semakStatusAuthAdmin();
+        muatLogAdmin();
+      } else {
+        errEl.classList.remove('hidden');
+      }
+    }
+
     window.onload = function() {
+      if (!semakStatusAuthAdmin()) return;
       muatLogAdmin();
-      setInterval(muatLogAdmin, 10000);
+      setInterval(() => {
+        if (sessionStorage.getItem('SILAT_ADMIN_AUTH_OK') === '1') {
+          muatLogAdmin();
+        }
+      }, 10000);
     };
 
     async function muatLogAdmin() {
+      if (sessionStorage.getItem('SILAT_ADMIN_AUTH_OK') !== '1') return;
       try {
         const res = await fetch(`${APPS_SCRIPT_URL}?action=getAdminLogs`);
         const data = await res.json();
@@ -183,7 +238,7 @@
         paparLogPeranti(logs, sheetList);
         paparLogNotif(notifLogs);
       } catch (e) {
-        document.getElementById('statServerStatus').innerText = "● Ralat Sambungan";
+        document.getElementById('statServerStatus').innerText = "● Gangguan Sambungan";
         document.getElementById('statServerStatus').className = "text-sm font-bold text-red-400 mt-2";
       }
     }
@@ -209,7 +264,7 @@
       Object.keys(logs).forEach(devId => {
         const item = logs[devId];
         const tp = String(item.peringkat || item.tp || '').trim();
-        const penguji = item.penguji || 'Belum Key-in';
+        const penguji = item.penguji || 'Belum Ditetapkan';
         const kump = item.kumpulan ? `Kumpulan ${item.kumpulan}` : '-';
         const pesilatArr = item.pesilat || [];
 
@@ -239,14 +294,14 @@
               </span>
             </div>
             ${senaraiBintang.length === 0
-              ? `<p class="text-[11px] text-slate-400 italic py-2">Belum ada pesilat bertanda bintang.</p>`
+              ? `<p class="text-[11px] text-slate-400 italic py-2">Tiada peserta bertanda bintang direkodkan.</p>`
               : `<div class="space-y-2 max-h-44 overflow-y-auto pr-1">
                   ${senaraiBintang.map(b => `
                     <div class="bg-white border border-amber-200 rounded-lg p-2.5 text-xs space-y-1.5 shadow-sm">
                       <div class="text-[11px] text-slate-700 font-sans font-bold border-b border-slate-100 pb-1">${b.pengujiKumpulan}</div>
                       <div class="bg-amber-50 border border-amber-200/80 rounded-md p-2 space-y-1">
                         <div class="text-xs font-black text-slate-900">⭐ ${b.nama}</div>
-                        <div class="text-[11px] text-slate-700 font-semibold">No. IC: <span class="font-mono">${b.ic}</span></div>
+                        <div class="text-[11px] text-slate-700 font-semibold">No. Kad Pengenalan: <span class="font-mono">${b.ic}</span></div>
                         <div class="text-[11px] text-slate-700 font-semibold">Gelanggang: ${b.gelanggang}</div>
                         <div class="text-[11px] font-black text-amber-800">Jumlah Markah: ${b.jumlah}</div>
                       </div>
@@ -262,7 +317,7 @@
     function isiDropdownSheetAdmin(sheetList) {
       const sel = document.getElementById('adminSheetSelector');
       const prevVal = sel.value;
-      sel.innerHTML = '<option value="">-- Pilih Sheet Ujian --</option>';
+      sel.innerHTML = '<option value="">-- Pilih Helaian Ujian --</option>';
       sheetList.forEach(name => {
         const opt = document.createElement('option');
         opt.value = name;
@@ -293,7 +348,7 @@
         const res = await fetch(`${APPS_SCRIPT_URL}?action=getSheetDataDirect&sheetName=${encodeURIComponent(sheetName)}`);
         const data = await res.json();
         if (!data.success) {
-          alert(data.message || "Gagal memuatkan data sheet.");
+          alert(data.message || "Gagal memuatkan data helaian.");
           return;
         }
 
@@ -304,7 +359,7 @@
         editorBox.classList.remove('hidden');
         emptyHint.classList.add('hidden');
       } catch (e) {
-        alert("Ralat memuatkan data sheet.");
+        alert("Ralat rangkaian semasa memuatkan data helaian.");
       }
     }
 
@@ -314,10 +369,10 @@
 
       thead.innerHTML = `
         <tr>
-          <th class="p-2.5">#</th>
-          <th class="p-2.5">Star</th>
-          <th class="p-2.5">Nama Pesilat</th>
-          <th class="p-2.5">No. IC</th>
+          <th class="p-2.5">Bil.</th>
+          <th class="p-2.5">Tanda</th>
+          <th class="p-2.5">Nama Peserta</th>
+          <th class="p-2.5">No. Kad Pengenalan</th>
           <th class="p-2.5">Gelanggang</th>
           ${ADMIN_CURRENT_KRITERIA.map(k => `<th class="p-2.5 text-center">${k}</th>`).join('')}
           <th class="p-2.5 text-center bg-amber-600">Jumlah</th>
@@ -325,7 +380,7 @@
       `;
 
       if (ADMIN_CURRENT_PESILAT.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${6 + ADMIN_CURRENT_KRITERIA.length}" class="p-4 text-center text-slate-400">Tiada rekod pesilat dalam sheet ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${6 + ADMIN_CURRENT_KRITERIA.length}" class="p-4 text-center text-slate-400">Tiada rekod peserta dalam helaian ini.</td></tr>`;
         return;
       }
 
@@ -371,8 +426,8 @@
     }
 
     async function simpanPerubahanSheetAdmin() {
-      if (!ADMIN_CURRENT_SHEET) return alert("Sila pilih sheet terlebih dahulu.");
-      if (!confirm(`Simpan perubahan markah ke sheet "${ADMIN_CURRENT_SHEET}" dan kemas kini paparan peranti penguji?`)) return;
+      if (!ADMIN_CURRENT_SHEET) return alert("Sila pilih helaian ujian terlebih dahulu.");
+      if (!confirm(`Adakah anda pasti untuk menyimpan perubahan markah ke helaian "${ADMIN_CURRENT_SHEET}" dan menyelaraskan paparan pada peranti penguji?`)) return;
 
       try {
         const res = await fetch(APPS_SCRIPT_URL, {
@@ -390,20 +445,20 @@
           alert("✅ " + data.message);
           muatLogAdmin();
         } else {
-          alert("Gagal simpan: " + data.message);
+          alert("Gagal menyimpan perubahan: " + data.message);
         }
       } catch (e) {
-        alert("Ralat rangkaian semasa menyimpan perubahan sheet.");
+        alert("Ralat rangkaian semasa menyimpan perubahan helaian.");
       }
     }
 
     async function bukaModalHistorySheet() {
       const sheetName = document.getElementById('adminSheetSelector').value;
-      if (!sheetName) return alert("Sila pilih sheet ujian terlebih dahulu untuk melihat history.");
+      if (!sheetName) return alert("Sila pilih helaian ujian terlebih dahulu untuk menyemak sejarah simpanan.");
 
-      document.getElementById('historyModalSheetTitle').innerText = "Sheet: " + sheetName;
+      document.getElementById('historyModalSheetTitle').innerText = "Helaian: " + sheetName;
       const container = document.getElementById('historyListContainer');
-      container.innerHTML = `<p class="text-center text-xs text-slate-500 py-6">Memuatkan sejarah simpanan...</p>`;
+      container.innerHTML = `<p class="text-center text-xs text-slate-500 py-6">Sedang memuatkan sejarah simpanan...</p>`;
       document.getElementById('historySheetModal').classList.remove('hidden');
 
       try {
@@ -412,7 +467,7 @@
         ADMIN_SHEET_HISTORY = (data.success && Array.isArray(data.history)) ? data.history : [];
 
         if (ADMIN_SHEET_HISTORY.length === 0) {
-          container.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">Belum ada sejarah simpanan direkodkan untuk sheet ini.</p>`;
+          container.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">Tiada rekod sejarah simpanan bagi helaian ini.</p>`;
           return;
         }
 
@@ -426,11 +481,11 @@
                   <span class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${h.source || 'SIMPANAN'}</span>
                 </div>
                 <button type="button" onclick="pulihHistorySheet(${hIdx})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs shadow transition">
-                  ♻️ Pulihkan (Restore)
+                  ♻️ Pulihkan Rekod
                 </button>
               </div>
               <div class="text-[11px] text-slate-600 leading-relaxed bg-white p-2 rounded border">
-                ${ringkasan || 'Tiada data pesilat'}
+                ${ringkasan || 'Tiada rekod peserta'}
               </div>
             </div>
           `;
@@ -447,7 +502,7 @@
     async function pulihHistorySheet(hIdx) {
       const rekod = ADMIN_SHEET_HISTORY[hIdx];
       if (!rekod || !ADMIN_CURRENT_SHEET) return;
-      if (!confirm(`Pulihkan markah bertarikh ${rekod.timeStr} ke sheet "${ADMIN_CURRENT_SHEET}" dan kemas kini pada peranti penguji?`)) return;
+      if (!confirm(`Adakah anda pasti untuk memulihkan rekod markah bertarikh ${rekod.timeStr} ke helaian "${ADMIN_CURRENT_SHEET}" dan menyelaraskannya pada peranti penguji?`)) return;
 
       try {
         const res = await fetch(APPS_SCRIPT_URL, {
@@ -462,12 +517,12 @@
         });
         const data = await res.json();
         if (data.success) {
-          alert("✅ Markah berjaya dipulihkan ke Sheet dan peranti penguji!");
+          alert("✅ Rekod markah berjaya dipulihkan ke helaian dan peranti penguji.");
           tutupModalHistorySheet();
           await muatDataSheetAdmin();
           muatLogAdmin();
         } else {
-          alert("Gagal memulihkan markah: " + data.message);
+          alert("Gagal memulihkan rekod markah: " + data.message);
         }
       } catch (e) {
         alert("Ralat rangkaian semasa memulihkan sejarah markah.");
@@ -479,7 +534,7 @@
       const keys = Object.keys(logs);
 
       if (keys.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 col-span-2 text-center py-6">Tiada peranti penguji aktif buat masa ini.</p>`;
+        container.innerHTML = `<p class="text-xs text-slate-400 col-span-2 text-center py-6">Tiada peranti penguji aktif pada masa ini.</p>`;
         return;
       }
 
@@ -491,20 +546,20 @@
             <div class="flex justify-between items-start gap-2">
               <div>
                 <span class="font-mono text-xs font-black bg-slate-900 text-amber-400 px-2 py-0.5 rounded">${devId}</span>
-                <div class="font-bold text-sm text-slate-800 mt-1">${item.penguji || 'Belum Key-in'}</div>
+                <div class="font-bold text-sm text-slate-800 mt-1">${item.penguji || 'Belum Ditetapkan'}</div>
                 <div class="text-xs text-slate-500">${item.peringkat || '-'} • Kumpulan ${item.kumpulan || '-'}</div>
               </div>
               <div class="flex gap-1">
-                <button onclick="resetSatuPeranti('${devId}')" class="bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">Reset</button>
+                <button onclick="resetSatuPeranti('${devId}')" class="bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">Tetap Semula</button>
                 <button onclick="padamSatuLog('${devId}')" class="bg-red-500 hover:bg-red-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">Padam</button>
               </div>
             </div>
-            <div class="text-[11px] text-slate-600 font-mono">Sheet: ${item.sheetTitle || '-'}</div>
+            <div class="text-[11px] text-slate-600 font-mono">Helaian: ${item.sheetTitle || '-'}</div>
             <div class="space-y-1">
-              <div class="text-[11px] font-bold text-slate-700">Pesilat (${pesilatArr.length}):</div>
+              <div class="text-[11px] font-bold text-slate-700">Senarai Peserta (${pesilatArr.length}):</div>
               <div class="max-h-40 overflow-y-auto border rounded-lg bg-white divide-y divide-slate-100">
                 ${pesilatArr.length === 0
-                  ? `<div class="p-2 text-[11px] text-slate-400 italic">Tiada pesilat</div>`
+                  ? `<div class="p-2 text-[11px] text-slate-400 italic">Tiada rekod peserta</div>`
                   : pesilatArr.map((p, idx) => `
                       <div class="px-2.5 py-1.5 text-[11px] flex justify-between items-center gap-2">
                         <span class="font-semibold text-slate-800 truncate">${idx + 1}. ${p.starred ? '⭐ ' : ''}${p.nama}</span>
@@ -514,7 +569,7 @@
                 }
               </div>
             </div>
-            <div class="text-[10px] text-slate-400">Kemas kini terakhir: ${item.lastUpdate || '-'}</div>
+            <div class="text-[10px] text-slate-400">Kemaskini terakhir: ${item.lastUpdate || '-'}</div>
           </div>
         `;
       }).join('');
@@ -523,7 +578,7 @@
     function paparLogNotif(notifLogs) {
       const container = document.getElementById('notifLogsContainer');
       if (!notifLogs || notifLogs.length === 0) {
-        container.innerHTML = `<p class="text-slate-400 italic">Tiada rekod pengumuman.</p>`;
+        container.innerHTML = `<p class="text-slate-400 italic">Tiada rekod pengumuman rasmi.</p>`;
         return;
       }
       container.innerHTML = notifLogs.map(n => `
@@ -537,7 +592,7 @@
     async function hantarNotifAdmin() {
       const input = document.getElementById('inputNotifAdmin');
       const msg = input.value.trim();
-      if (!msg) return alert("Sila tulis mesej pengumuman.");
+      if (!msg) return alert("Sila masukkan mesej pengumuman terlebih dahulu.");
 
       try {
         const res = await fetch(APPS_SCRIPT_URL, {
@@ -556,7 +611,7 @@
     }
 
     async function kosongkanLogNotif() {
-      if (!confirm("Kosongkan semua log pengumuman?")) return;
+      if (!confirm("Adakah anda pasti untuk mengosongkan semua rekod pengumuman?")) return;
       await fetch(APPS_SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -566,7 +621,7 @@
     }
 
     async function resetSatuPeranti(deviceId) {
-      if (!confirm(`Reset sesi peranti ${deviceId}?`)) return;
+      if (!confirm(`Adakah anda pasti untuk menetapkan semula sesi peranti ${deviceId}?`)) return;
       await fetch(APPS_SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -576,7 +631,7 @@
     }
 
     async function resetSemuaPeranti() {
-      if (!confirm("Reset SEMUA sesi peranti penguji ke skrin awal?")) return;
+      if (!confirm("Adakah anda pasti untuk menetapkan semula SEMUA sesi peranti penguji ke paparan awal?")) return;
       await fetch(APPS_SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -586,7 +641,7 @@
     }
 
     async function padamSatuLog(deviceId) {
-      if (!confirm(`Padam log peranti ${deviceId}?`)) return;
+      if (!confirm(`Adakah anda pasti untuk memadam rekod log peranti ${deviceId}?`)) return;
       await fetch(APPS_SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -596,7 +651,7 @@
     }
 
     async function padamSemuaLog() {
-      if (!confirm("Padam semua rekod log peranti?")) return;
+      if (!confirm("Adakah anda pasti untuk memadam semua rekod log peranti?")) return;
       await fetch(APPS_SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
