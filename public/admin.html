@@ -625,7 +625,7 @@
           ${ADMIN_CURRENT_KRITERIA.map((k, kIdx) => `
             <th class="p-2.5 text-center">
               <div>${k}</div>
-              <div class="text-[10px] font-normal text-amber-300">Maks: ${ADMIN_CURRENT_MARKAH_MAKS[kIdx] || 100}</div>
+              <div class="text-[10px] font-normal text-amber-300">Max: ${ADMIN_CURRENT_MARKAH_MAKS[kIdx] || 100}</div>
             </th>
           `).join('')}
           <th class="p-2.5 text-center bg-amber-600">Jumlah</th>
@@ -695,7 +695,7 @@
       let num = Number(val) || 0;
 
       if (num > maxVal) {
-        alert(`Markah maksimum bagi kriteria "${ADMIN_CURRENT_KRITERIA[kIdx] || 'ini'}" ialah ${maxVal}.`);
+        alert(`Markah Max bagi kriteria "${ADMIN_CURRENT_KRITERIA[kIdx] || 'ini'}" ialah ${maxVal}.`);
         num = maxVal;
         if (inputEl) inputEl.value = maxVal;
       } else if (num < 0) {
