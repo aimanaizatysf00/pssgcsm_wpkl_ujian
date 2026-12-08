@@ -181,6 +181,10 @@
     let ADMIN_CURRENT_PESILAT = [];
     let ADMIN_SHEET_HISTORY = [];
 
+    function tapisSenaraiHelaian(sheetList) {
+      return (sheetList || []).filter(name => String(name).trim().toLowerCase() !== "count");
+    }
+
     function semakStatusAuthAdmin() {
       const unlocked = sessionStorage.getItem('SILAT_ADMIN_AUTH_OK') === '1';
       document.getElementById('adminAuthLockScreen').classList.toggle('hidden', unlocked);
@@ -226,12 +230,12 @@
         if (!data.success) return;
 
         const logs = data.logs || {};
-        const sheetList = data.sheetList || [];
+        const sheetList = tapisSenaraiHelaian(data.sheetList || []);
         const notifLogs = data.notifLogs || [];
 
         const devKeys = Object.keys(logs);
         document.getElementById('statDeviceCount').innerText = devKeys.length;
-        document.getElementById('statSheetCount').innerText = Math.max(0, sheetList.length - 1);
+        document.getElementById('statSheetCount').innerText = sheetList.length;
 
         isiDropdownSheetAdmin(sheetList);
         paparPesilatTerbaik(logs);
