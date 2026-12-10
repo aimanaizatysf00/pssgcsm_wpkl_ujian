@@ -75,7 +75,10 @@
         <button onclick="kosongkanLogNotif()" class="text-xs text-red-600 hover:underline font-bold">Kosongkan Rekod Pengumuman</button>
       </div>
       <div class="flex flex-col sm:flex-row gap-2">
-        <input type="text" id="inputNotifAdmin" placeholder="Masukkan mesej pengumuman rasmi untuk semua peranti penguji..." class="flex-1 p-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-amber-500">
+        <select id="pilihPengujiSasaran" class="p-2.5 border rounded-xl text-sm font-semibold bg-slate-50 outline-none focus:ring-2 focus:ring-amber-500 sm:w-64">
+          <option value="ALL">📢 Semua Penguji</option>
+        </select>
+        <input type="text" id="inputNotifAdmin" placeholder="Masukkan mesej pengumuman rasmi untuk penguji terpilih atau semua penguji..." class="flex-1 p-2.5 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-amber-500">
         <button onclick="hantarNotifAdmin()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow transition">
           Hantar Pengumuman
         </button>
@@ -168,7 +171,7 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxOBWnSEUyGetLsbmmtl98WsJd4xT_ZsNadMRst9GVdDCJLh_uIIQ_Rn1IqV12IgHhwtw/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwbrfeL6cAlqiKhbwfD299zDTaKDWaTjbA0uieaMCkVP8boSwwCwtFvbsDvAAIRB9v/exec";
     const ADMIN_PASSWORD = "adminwpkl";
     const AUTO_REFRESH_INTERVAL_MS = 15000;
 
@@ -211,7 +214,6 @@
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
       }
 
-      // Tangguh auto-refresh selama 15 saat selepas interaksi terakhir pada input/jadual editor
       if (lastUserEditActivityAt > 0 && (Date.now() - lastUserEditActivityAt) < 15000) {
         return true;
       }
@@ -387,6 +389,38 @@
       mulaAutoRefreshAdmin();
     };
 
+    function kemaskiniDropdownPengujiSasaran(logs) {
+      const selectEl = document.getElementById('pilihPengujiSasaran');
+      if (!selectEl) return;
+
+      const prevVal = selectEl.value || 'ALL';
+      const keys = Object.keys(logs || {});
+
+      selectEl.innerHTML = '<option value="ALL">📢 Semua Penguji</option>';
+
+      keys.forEach(devId => {
+        const item = logs[devId] || {};
+        const nama = item.penguji && item.penguji !== '-' && item.penguji !== 'Belum Key-in'
+          ? item.penguji
+          : 'Penguji';
+        const info = [
+          item.peringkat && item.peringkat !== 'Kosong / Reset' ? item.peringkat : '',
+          item.kumpulan && item.kumpulan !== '-' ? `Kump ${item.kumpulan}` : '',
+          devId
+        ].filter(Boolean).join(' • ');
+
+        const opt = document.createElement('option');
+        opt.value = devId;
+        opt.textContent = `🎯 ${nama} (${info})`;
+        opt.dataset.label = `${nama} (${devId})`;
+        selectEl.appendChild(opt);
+      });
+
+      selectEl.value = Array.from(selectEl.options).some(o => o.value === prevVal)
+        ? prevVal
+        : 'ALL';
+    }
+
     async function muatLogAdmin(manual = false) {
       if (sessionStorage.getItem('SILAT_ADMIN_AUTH_OK') !== '1') return;
       if (!manual && sedangSuntingAtauBukaModal()) return;
@@ -416,6 +450,7 @@
           syncInfoEl.innerText = `🔄 Auto-kemaskini setiap 30s • Terakhir: ${masaKini}`;
         }
 
+        kemaskiniDropdownPengujiSasaran(logs);
         isiDropdownSheetAdmin(sheetList);
         paparPesilatTerbaik(logs);
         paparLogPeranti(logs, sheetList);
@@ -962,24 +997,43 @@
         container.innerHTML = `<p class="text-slate-400 italic">Tiada rekod pengumuman rasmi.</p>`;
         return;
       }
-      container.innerHTML = notifLogs.map(n => `
-        <div class="p-2 bg-slate-50 border rounded-lg flex justify-between gap-2">
-          <span class="font-medium text-slate-700">${escapeHtmlText(n.message)}</span>
-          <span class="text-[10px] text-slate-400 whitespace-nowrap">${escapeHtmlText(n.timeStr || '')}</span>
-        </div>
-      `).join('');
+      container.innerHTML = notifLogs.map(n => {
+        const targetText = n.targetLabel || (n.targetDeviceId && n.targetDeviceId !== 'ALL' ? n.targetDeviceId : 'Semua Penguji');
+        return `
+          <div class="p-2 bg-slate-50 border rounded-lg flex justify-between items-center gap-2">
+            <div class="min-w-0">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 mr-1.5">${escapeHtmlText(targetText)}</span>
+              <span class="font-medium text-slate-700">${escapeHtmlText(n.message)}</span>
+            </div>
+            <span class="text-[10px] text-slate-400 whitespace-nowrap">${escapeHtmlText(n.timeStr || '')}</span>
+          </div>
+        `;
+      }).join('');
     }
 
     async function hantarNotifAdmin() {
       const input = document.getElementById('inputNotifAdmin');
+      const selectEl = document.getElementById('pilihPengujiSasaran');
       const msg = input.value.trim();
       if (!msg) return alert("Sila masukkan mesej pengumuman terlebih dahulu.");
+
+      const targetDeviceId = selectEl ? (selectEl.value || 'ALL') : 'ALL';
+      const selectedOpt = selectEl ? selectEl.options[selectEl.selectedIndex] : null;
+      const targetLabel = selectedOpt
+        ? (selectedOpt.dataset.label || selectedOpt.textContent)
+        : (targetDeviceId === 'ALL' ? 'Semua Penguji' : targetDeviceId);
 
       try {
         const res = await fetch(APPS_SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'sendNotif', message: msg, sentAt: Date.now() })
+          body: JSON.stringify({
+            action: 'sendNotif',
+            targetDeviceId: targetDeviceId,
+            targetLabel: targetLabel,
+            message: msg,
+            sentAt: Date.now()
+          })
         });
         const data = await res.json();
         if (data.success) {
