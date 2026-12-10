@@ -529,8 +529,9 @@
       const starBtns = document.querySelectorAll('.btn-star-pesilat');
       starBtns.forEach(btn => {
         btn.disabled = !IS_EDIT_MODE;
-        btn.classList.toggle('opacity-40', !IS_EDIT_MODE);
+        btn.classList.toggle('opacity-45', !IS_EDIT_MODE);
         btn.classList.toggle('cursor-not-allowed', !IS_EDIT_MODE);
+        btn.classList.toggle('cursor-pointer', IS_EDIT_MODE);
       });
 
       const moveBtns = document.querySelectorAll('.btn-gerak-pesilat');
@@ -795,35 +796,40 @@
               <span ontouchstart="handleTouchStart(event, ${pIdx})"
                     ontouchmove="handleTouchMove(event)"
                     ontouchend="handleTouchEnd(event)"
-                    class="drag-handle-pesilat select-none text-base leading-none pt-0.5 flex-shrink-0 touch-none ${IS_EDIT_MODE ? 'cursor-grab active:cursor-grabbing text-slate-400 hover:text-amber-600' : 'opacity-30 cursor-not-allowed text-slate-400'}"
+                    class="drag-handle-pesilat select-none text-base leading-none h-6 inline-flex items-center flex-shrink-0 touch-none ${IS_EDIT_MODE ? 'cursor-grab active:cursor-grabbing text-slate-400 hover:text-amber-600' : 'opacity-30 cursor-not-allowed text-slate-400'}"
                     title="Tarik untuk menyusun semula kedudukan">⠿</span>
-              <div class="space-y-1 flex-1 min-w-0">
-                <!-- Baris 1: ⭐ #1 Nama Peserta -->
-                <div class="flex items-start gap-1">
-                  <button type="button" onclick="toggleStarPesilat(${pIdx})" ${IS_EDIT_MODE ? '' : 'disabled'} class="btn-star-pesilat text-sm leading-none pt-0.5 focus:outline-none transition transform hover:scale-110 flex-shrink-0 ${IS_EDIT_MODE ? '' : 'opacity-40 cursor-not-allowed'}" title="${isStarred ? 'Batalkan Tanda Peserta Cemerlang' : 'Tandakan Peserta Cemerlang'}">
-                    ${isStarred ? '⭐' : '☆'}
-                  </button>
+
+              <!-- Lajur Kiri: Bintang di atas, Nota sejajar di bawah -->
+              <div class="flex flex-col items-center gap-1 flex-shrink-0">
+                <button type="button"
+                        onclick="toggleStarPesilat(${pIdx})"
+                        ${IS_EDIT_MODE ? '' : 'disabled'}
+                        class="btn-star-pesilat inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold border border-slate-300 bg-white text-amber-500 hover:border-amber-400 focus:outline-none transition flex-shrink-0 ${IS_EDIT_MODE ? 'cursor-pointer hover:scale-105' : 'opacity-45 cursor-not-allowed'}"
+                        title="${isStarred ? 'Batalkan Tanda Peserta Cemerlang' : 'Tandakan Peserta Cemerlang'}">
+                  ${isStarred ? '⭐' : '☆'}
+                </button>
+                <button type="button"
+                        id="btnRemark_${pIdx}"
+                        onclick="bukaModalRemark(${pIdx})"
+                        ${IS_EDIT_MODE ? '' : 'disabled'}
+                        class="btn-remark-pesilat inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold border transition flex-shrink-0 bg-slate-100 border-slate-300 text-slate-500">
+                  📝
+                </button>
+              </div>
+
+              <!-- Lajur Kanan: Nama (#1 + Nama), No. IC, dan Gelanggang sejajar -->
+              <div class="flex-1 min-w-0 space-y-1">
+                <div class="flex items-start gap-1 min-h-[1.5rem]">
                   <span class="font-black text-amber-700 leading-snug flex-shrink-0">#${pIdx + 1}</span>
                   <div class="font-bold text-slate-800 leading-snug break-words">${escapeHtmlText(p.nama)}</div>
                 </div>
-
-                <!-- Baris 2 & 3 sejajar dengan Nama Peserta (selepas ⭐ #1) -->
-                <div class="pl-[2.6rem] space-y-1">
-                  <div class="text-[11px] text-slate-600 font-mono font-semibold break-all leading-tight">
-                    ${escapeHtmlText(p.ic)}
-                  </div>
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <button type="button"
-                            id="btnRemark_${pIdx}"
-                            onclick="bukaModalRemark(${pIdx})"
-                            ${IS_EDIT_MODE ? '' : 'disabled'}
-                            class="btn-remark-pesilat inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold border transition flex-shrink-0 bg-slate-100 border-slate-300 text-slate-500">
-                      📝
-                    </button>
-                    <span class="bg-slate-200/80 text-slate-700 px-1.5 py-0.5 rounded text-[10px] font-semibold inline-block break-words min-w-0">
-                      ${escapeHtmlText(p.gelanggang)}
-                    </span>
-                  </div>
+                <div class="text-[11px] text-slate-600 font-mono font-semibold break-all leading-tight">
+                  ${escapeHtmlText(p.ic)}
+                </div>
+                <div class="min-h-[1.5rem] flex items-center">
+                  <span class="bg-slate-200/80 text-slate-700 px-1.5 py-0.5 rounded text-[10px] font-semibold inline-block break-words min-w-0">
+                    ${escapeHtmlText(p.gelanggang)}
+                  </span>
                 </div>
               </div>
             </div>
