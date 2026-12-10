@@ -47,21 +47,21 @@
     </div>
   </div>
 
-  <!-- MODAL POP-UP REMARK / CATATAN PESILAT -->
+  <!-- MODAL POP-UP NOTA / CATATAN PESILAT -->
   <div id="remarkModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl p-5 max-w-md w-full shadow-2xl border-t-8 border-amber-500 space-y-4">
       <div class="flex justify-between items-start gap-2 border-b border-slate-200 pb-2.5">
         <div>
-          <h3 class="text-base font-black text-slate-800">📝 Catatan / Remark Penguji</h3>
+          <h3 class="text-base font-black text-slate-800">📝 Nota Penguji</h3>
           <p id="remarkModalPesilatInfo" class="text-xs text-slate-500 font-semibold mt-0.5"></p>
         </div>
         <button type="button" onclick="tutupModalRemark()" class="text-slate-400 hover:text-slate-700 font-bold text-2xl leading-none px-1">&times;</button>
       </div>
 
       <div class="space-y-1.5">
-        <label for="remarkModalTextarea" class="block text-xs font-bold text-slate-700 uppercase">Isi Remark</label>
-        <textarea id="remarkModalTextarea" rows="4" placeholder="Tulis catatan penilaian peserta di sini..." class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-xs sm:text-sm font-medium text-slate-800 bg-slate-50 focus:bg-white resize-y"></textarea>
-        <p id="remarkModalStatusHint" class="text-[11px] text-slate-400"></p>
+        <label for="remarkModalTextarea" class="block text-xs font-bold text-slate-700 uppercase">Isi Nota</label>
+        <textarea id="remarkModalTextarea" rows="4" placeholder="Tulis nota penilaian peserta di sini..." class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-xs sm:text-sm font-medium text-slate-800 bg-slate-50 focus:bg-white resize-y"></textarea>
+        <p class="text-[11px] text-slate-400">Tekan 'Simpan Nota' untuk menyimpan nota pada peserta ini.</p>
       </div>
 
       <div class="flex items-center justify-between gap-2 pt-1">
@@ -73,7 +73,7 @@
             Batal
           </button>
           <button type="button" id="btnSimpanRemarkModal" onclick="simpanRemarkModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow transition">
-            💾 Simpan Remark
+            💾 Simpan Nota
           </button>
         </div>
       </div>
@@ -496,24 +496,21 @@
 
     function kemaskiniPenandaRemarkUI(pIdx, adaRemark) {
       const btn = document.getElementById(`btnRemark_${pIdx}`);
-      const badge = document.getElementById(`remarkBadge_${pIdx}`);
       if (!btn) return;
 
-      if (adaRemark) {
-        btn.className = "btn-remark-pesilat relative inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-400 hover:bg-amber-200 transition shadow-sm";
-        btn.title = "Peserta ini mempunyai remark — tekan untuk lihat atau edit";
-        if (badge) {
-          badge.textContent = "• Ada Remark";
-          badge.classList.remove('hidden');
-        }
-      } else {
-        btn.className = "btn-remark-pesilat relative inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white text-slate-600 border border-slate-300 hover:border-amber-400 hover:text-amber-700 transition";
-        btn.title = "Tulis atau lihat remark peserta";
-        if (badge) {
-          badge.textContent = "";
-          badge.classList.add('hidden');
-        }
-      }
+      const baseClass = "btn-remark-pesilat inline-flex items-center justify-center w-7 h-6 rounded-lg text-xs font-bold border transition flex-shrink-0";
+      const colorClass = adaRemark
+        ? "bg-amber-400 border-amber-500 text-slate-950 shadow-sm hover:bg-amber-300"
+        : "bg-slate-100 border-slate-300 text-slate-500 hover:bg-slate-200 hover:text-slate-700";
+      const stateClass = IS_EDIT_MODE
+        ? "cursor-pointer"
+        : "opacity-45 cursor-not-allowed";
+
+      btn.disabled = !IS_EDIT_MODE;
+      btn.className = `${baseClass} ${colorClass} ${stateClass}`;
+      btn.title = IS_EDIT_MODE
+        ? (adaRemark ? "Ada nota — tekan untuk lihat atau edit nota" : "Tiada nota — tekan untuk tulis nota")
+        : "Aktifkan mod Edit untuk buka atau tulis nota";
     }
 
     function kemaskiniUIModEdit() {
@@ -541,6 +538,10 @@
         btn.disabled = !IS_EDIT_MODE;
         btn.classList.toggle('opacity-40', !IS_EDIT_MODE);
         btn.classList.toggle('cursor-not-allowed', !IS_EDIT_MODE);
+      });
+
+      PESILAT_TERPILIH.forEach((p, pIdx) => {
+        kemaskiniPenandaRemarkUI(pIdx, String(p.remark || '').trim().length > 0);
       });
 
       const dragHandles = document.querySelectorAll('.drag-handle-pesilat');
@@ -579,6 +580,7 @@
     }
 
     function bukaModalRemark(pIdx) {
+      if (!IS_EDIT_MODE) return;
       const p = PESILAT_TERPILIH[pIdx];
       if (!p) return;
 
@@ -586,28 +588,10 @@
       document.getElementById('remarkModalPesilatInfo').innerText = `#${pIdx + 1} • ${p.nama} (${p.gelanggang})`;
 
       const ta = document.getElementById('remarkModalTextarea');
-      const btnSimpan = document.getElementById('btnSimpanRemarkModal');
-      const hint = document.getElementById('remarkModalStatusHint');
-
       ta.value = String(p.remark || '');
-      ta.readOnly = !IS_EDIT_MODE;
-      ta.classList.toggle('bg-slate-100', !IS_EDIT_MODE);
-      ta.classList.toggle('bg-slate-50', IS_EDIT_MODE);
-
-      if (btnSimpan) {
-        btnSimpan.classList.toggle('hidden', !IS_EDIT_MODE);
-      }
-
-      if (hint) {
-        hint.textContent = IS_EDIT_MODE
-          ? "Tekan 'Simpan Remark' untuk menyimpan catatan pada peserta ini."
-          : "Mod baca sahaja — aktifkan butang 'Edit' di atas untuk menulis atau mengubah remark.";
-      }
 
       document.getElementById('remarkModal').classList.remove('hidden');
-      if (IS_EDIT_MODE) {
-        setTimeout(() => ta.focus(), 40);
-      }
+      setTimeout(() => ta.focus(), 40);
     }
 
     function tutupModalRemark() {
@@ -795,7 +779,6 @@
 
       container.innerHTML = PESILAT_TERPILIH.map((p, pIdx) => {
         const isStarred = p.starred || false;
-        const adaRemark = String(p.remark || '').trim().length > 0;
 
         return `
         <div id="pesilatRow_${pIdx}"
@@ -825,16 +808,16 @@
                 <div class="text-[11px] text-slate-600 font-mono font-semibold break-all">
                   ${escapeHtmlText(p.ic)}
                 </div>
-                <div class="flex items-center justify-between gap-1.5 flex-wrap pt-0.5">
-                  <span class="bg-slate-200/80 text-slate-700 px-1.5 py-0.5 rounded text-[10px] font-semibold inline-block break-words">
+                <div class="flex items-center justify-between gap-1.5 pt-0.5">
+                  <span class="bg-slate-200/80 text-slate-700 px-1.5 py-0.5 rounded text-[10px] font-semibold inline-block break-words min-w-0">
                     ${escapeHtmlText(p.gelanggang)}
                   </span>
                   <button type="button"
                           id="btnRemark_${pIdx}"
                           onclick="bukaModalRemark(${pIdx})"
-                          class="btn-remark-pesilat relative inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white text-slate-600 border border-slate-300 hover:border-amber-400 hover:text-amber-700 transition">
-                    <span>📝</span>
-                    <span id="remarkBadge_${pIdx}" class="hidden"></span>
+                          ${IS_EDIT_MODE ? '' : 'disabled'}
+                          class="btn-remark-pesilat inline-flex items-center justify-center w-7 h-6 rounded-lg text-xs font-bold border transition flex-shrink-0 bg-slate-100 border-slate-300 text-slate-500">
+                    📝
                   </button>
                 </div>
               </div>
@@ -1140,7 +1123,7 @@
             statusEl.innerText = "✅ Disimpan ke Helaian";
             setTimeout(() => statusEl.innerText = "", 3000);
           }
-          alert("✅ Rekod markah & catatan berjaya disimpan dan borang telah dikunci.");
+          alert("✅ Rekod markah & nota berjaya disimpan dan borang telah dikunci.");
           hantarLogPenguji();
         } else {
           alert("Gagal menyimpan markah: " + data.message);
@@ -1526,10 +1509,3 @@
   </script>
 </body>
 </html>
-```[cite: 6]
-
-### Cara Semak Perubahan
-1. Buka **Langkah 3** dan aktifkan mod **✏️ Edit**[cite: 6].
-2. Lihat pada blok info peserta (di bawah gelanggang): terdapat butang ikon **📝** tanpa teks remark terpapar di baris utama[cite: 6].
-3. Tekan **📝**, tulis catatan dalam modal, dan klik **💾 Simpan Remark** — butang **📝** akan berubah menjadi warna ambar dengan lencana **• Ada Remark** sebagai penanda bahawa peserta tersebut ada catatan[cite: 6].
-*Verifikasi:* Ayat remark tidak memenuhi baris borang utama, ruang kriteria markah lebih luas, dan apabila ikon **📝** ditekan semula, teks yang disimpan tadi muncul dalam modal[cite: 6].
