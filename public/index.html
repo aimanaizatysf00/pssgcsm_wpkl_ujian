@@ -463,7 +463,7 @@
   </footer>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwGbhjWLJrsU50sYZ6E8Dx4G8Wfpx2_lkaSi5lZ1sh4zMZYksf7XoLLpuq4kbZf-GE3hQ/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwic2tAoq41edBFVoR1Gj5i4sIhJ9NzRs12uhp2zWybKL5PLY-U49sAZVLV_Zcg-t6zkQ/exec";
     const SISTEM_PASSWORD = "wpkl";
     const HOLD_DELAY_MS = 450;
 
@@ -502,7 +502,9 @@
     function bersihkanDrafTempatanSepenuhnya() {
       localStorage.removeItem('SILAT_DRAFT_SESSION');
       localStorage.removeItem('SILAT_STEP3_ENTERED_AT');
+      localStorage.removeItem('CLOSED_NOTIF_ID');
       step3EnteredAt = 0;
+      LAST_NOTIF_ID = null;
 
       PESILAT_TERPILIH = [];
       PILIHAN_STEP2_ICS = new Set();
@@ -516,6 +518,7 @@
       document.getElementById('pilihTaliPinggang').value = '';
       document.getElementById('kumpulanUjian').value = '';
       document.getElementById('infoSheetBorang').innerText = '';
+      document.getElementById('notifModal').classList.add('hidden');
 
       const papanContainer = document.getElementById('papanPenilaianContainer');
       if (papanContainer) papanContainer.innerHTML = '';
@@ -627,6 +630,7 @@
         semakDanMuatDrafAutomatis();
       }
       await hantarLogPenguji();
+      await pingStatusAndNotif();
       setInterval(pingStatusAndNotif, 5000);
     };
 
@@ -1783,13 +1787,15 @@
       try {
         const resN = await fetch(`${APPS_SCRIPT_URL}?action=getNotif&deviceId=${encodeURIComponent(DEVICE_ID)}`);
         const dataN = await resN.json();
-        
+        const notifResetAt = Number(dataN.notifResetAt || 0);
+
         if (dataN.success && dataN.notif && dataN.notif.message) {
           const notifSentAt = Number(dataN.notif.sentAt || dataN.notif.id || 0);
+          const isExpiredByReset = notifResetAt > 0 && notifSentAt > 0 && notifSentAt <= notifResetAt;
           const isInStep3 = LANGKAH_SEMASA === 3;
           const wasAlreadyInStep3WhenSent = isInStep3 && step3EnteredAt > 0 && notifSentAt > 0 && step3EnteredAt <= notifSentAt;
 
-          if (wasAlreadyInStep3WhenSent) {
+          if (!isExpiredByReset && wasAlreadyInStep3WhenSent) {
             const currentNotifId = String(dataN.notif.id || dataN.notif.message);
             const closedNotifId = localStorage.getItem('CLOSED_NOTIF_ID');
 
