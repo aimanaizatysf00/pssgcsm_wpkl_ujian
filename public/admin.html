@@ -87,7 +87,7 @@
       <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
         <div>
           <h2 class="text-base font-black text-slate-800">📝 Penyuntingan Markah Helaian & Sejarah Simpanan (History)</h2>
-          <p class="text-xs text-slate-500">Pilih helaian ujian untuk menyusun peserta, menyunting markah secara langsung atau memulihkan rekod daripada sejarah simpanan.</p>
+          <p class="text-xs text-slate-500">Pilih helaian ujian untuk menyusun peserta, menyunting markah & remark secara langsung atau memulihkan rekod daripada sejarah simpanan.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <select id="adminSheetSelector" onchange="muatDataSheetAdmin()" class="p-2 border rounded-xl text-xs font-bold bg-slate-50 focus:ring-2 focus:ring-amber-500 outline-none min-w-[220px]">
@@ -121,7 +121,7 @@
       </div>
 
       <div id="adminSheetEmptyHint" class="text-center text-xs text-slate-400 py-4">
-        Sila pilih helaian ujian di atas untuk menyemak, menyusun peserta, menyunting markah atau memulihkan sejarah simpanan.
+        Sila pilih helaian ujian di atas untuk menyemak, menyusun peserta, menyunting markah & remark atau memulihkan sejarah simpanan.
       </div>
     </section>
 
@@ -167,7 +167,7 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwsI5DClkOpN0im4aRJ7jDVeJABMV-0Ot9AIe9G7uz75jHAw0kpPqyMVQylhladj9OstA/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwZhDCDsYAWWcJggcnXiPhH-oYi7fCb2_UUmj343BvG0gE6Q6GIbwziunzxSkD1BQDw9Q/exec";
     const ADMIN_PASSWORD = "adminpssgcsmwpkl";
 
     const SENARAI_TALI_PINGGANG_LALAI = [
@@ -190,6 +190,21 @@
     let DB_TETAPAN_ADMIN = {};
     let adminDraggedIdx = null;
     let adminTouchDragIdx = null;
+
+    function escapeHtmlAttr(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function escapeHtmlText(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
 
     function tapisSenaraiHelaian(sheetList) {
       return (sheetList || []).filter(name => String(name).trim().toLowerCase() !== "count");
@@ -403,6 +418,7 @@
               nama: p.nama || '-',
               ic: p.ic || '-',
               gelanggang: p.gelanggang || '-',
+              remark: p.remark || '',
               jumlah: p.jumlah !== undefined ? p.jumlah : (Array.isArray(p.markahArray) ? p.markahArray.reduce((a, b) => a + (Number(b) || 0), 0) : 0)
             });
           }
@@ -414,7 +430,7 @@
         return `
           <div class="border rounded-xl p-3 bg-slate-50 space-y-2">
             <div class="flex items-center justify-between border-b pb-1.5">
-              <span class="text-xs font-black text-slate-800">${tp}</span>
+              <span class="text-xs font-black text-slate-800">${escapeHtmlText(tp)}</span>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${senaraiBintang.length > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-500'}">
                 ${senaraiBintang.length} ⭐
               </span>
@@ -424,12 +440,13 @@
               : `<div class="space-y-2 max-h-44 overflow-y-auto pr-1">
                   ${senaraiBintang.map(b => `
                     <div class="bg-white border border-amber-200 rounded-lg p-2.5 text-xs space-y-1.5 shadow-sm">
-                      <div class="text-[11px] text-slate-700 font-sans font-bold border-b border-slate-100 pb-1">${b.pengujiKumpulan}</div>
+                      <div class="text-[11px] text-slate-700 font-sans font-bold border-b border-slate-100 pb-1">${escapeHtmlText(b.pengujiKumpulan)}</div>
                       <div class="bg-amber-50 border border-amber-200/80 rounded-md p-2 space-y-1">
-                        <div class="text-xs font-black text-slate-900">⭐ ${b.nama}</div>
-                        <div class="text-[11px] text-slate-700 font-semibold">No. Kad Pengenalan: <span class="font-mono">${b.ic}</span></div>
-                        <div class="text-[11px] text-slate-700 font-semibold">Gelanggang: ${b.gelanggang}</div>
+                        <div class="text-xs font-black text-slate-900">⭐ ${escapeHtmlText(b.nama)}</div>
+                        <div class="text-[11px] text-slate-700 font-semibold">No. Kad Pengenalan: <span class="font-mono">${escapeHtmlText(b.ic)}</span></div>
+                        <div class="text-[11px] text-slate-700 font-semibold">Gelanggang: ${escapeHtmlText(b.gelanggang)}</div>
                         <div class="text-[11px] font-black text-amber-800">Jumlah Markah: ${b.jumlah}</div>
+                        ${b.remark ? `<div class="text-[11px] text-slate-700 bg-white/80 border border-amber-200/70 rounded p-1.5 mt-1"><span class="font-bold">Remark:</span> ${escapeHtmlText(b.remark)}</div>` : ''}
                       </div>
                     </div>
                   `).join('')}
@@ -506,6 +523,7 @@
           });
           return {
             ...p,
+            remark: p.remark || "",
             markahArray: markahTerhad,
             jumlah: markahTerhad.reduce((a, b) => a + b, 0)
           };
@@ -624,16 +642,17 @@
           <th class="p-2.5">Gelanggang</th>
           ${ADMIN_CURRENT_KRITERIA.map((k, kIdx) => `
             <th class="p-2.5 text-center">
-              <div>${k}</div>
+              <div>${escapeHtmlText(k)}</div>
               <div class="text-[10px] font-normal text-amber-300">Max: ${ADMIN_CURRENT_MARKAH_MAKS[kIdx] || 100}</div>
             </th>
           `).join('')}
           <th class="p-2.5 text-center bg-amber-600">Jumlah</th>
+          <th class="p-2.5">Remark</th>
         </tr>
       `;
 
       if (ADMIN_CURRENT_PESILAT.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${7 + ADMIN_CURRENT_KRITERIA.length}" class="p-4 text-center text-slate-400">Tiada rekod peserta dalam helaian ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${8 + ADMIN_CURRENT_KRITERIA.length}" class="p-4 text-center text-slate-400">Tiada rekod peserta dalam helaian ini.</td></tr>`;
         return;
       }
 
@@ -664,9 +683,9 @@
             <td class="p-2 text-center">
               <button type="button" onclick="toggleAdminStar(${idx})" class="text-base">${p.starred ? '⭐' : '☆'}</button>
             </td>
-            <td class="p-2 font-bold text-slate-800">${p.nama}</td>
-            <td class="p-2 font-mono text-slate-600">${p.ic}</td>
-            <td class="p-2 text-slate-600">${p.gelanggang}</td>
+            <td class="p-2 font-bold text-slate-800">${escapeHtmlText(p.nama)}</td>
+            <td class="p-2 font-mono text-slate-600">${escapeHtmlText(p.ic)}</td>
+            <td class="p-2 text-slate-600">${escapeHtmlText(p.gelanggang)}</td>
             ${ADMIN_CURRENT_KRITERIA.map((k, kIdx) => {
               const maxVal = ADMIN_CURRENT_MARKAH_MAKS[kIdx] || 100;
               return `
@@ -678,9 +697,20 @@
               `;
             }).join('')}
             <td id="adminJumlah_${idx}" class="p-2 text-center font-black text-amber-700 bg-amber-50">${total}</td>
+            <td class="p-1.5 min-w-[160px]">
+              <input type="text" value="${escapeHtmlAttr(p.remark || '')}"
+                     oninput="ubahRemarkAdmin(${idx}, this.value)"
+                     placeholder="Catatan..."
+                     class="w-full min-w-[140px] p-1 border rounded text-xs font-medium text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none">
+            </td>
           </tr>
         `;
       }).join('');
+    }
+
+    function ubahRemarkAdmin(idx, val) {
+      if (!ADMIN_CURRENT_PESILAT[idx]) return;
+      ADMIN_CURRENT_PESILAT[idx].remark = val;
     }
 
     function toggleAdminStar(idx) {
@@ -713,7 +743,7 @@
 
     async function simpanPerubahanSheetAdmin() {
       if (!ADMIN_CURRENT_SHEET) return alert("Sila pilih helaian ujian terlebih dahulu.");
-      if (!confirm(`Adakah anda pasti untuk menyimpan perubahan markah ke helaian "${ADMIN_CURRENT_SHEET}" dan menyelaraskan paparan pada peranti penguji?`)) return;
+      if (!confirm(`Adakah anda pasti untuk menyimpan perubahan markah & remark ke helaian "${ADMIN_CURRENT_SHEET}" dan menyelaraskan paparan pada peranti penguji?`)) return;
 
       try {
         const res = await fetch(APPS_SCRIPT_URL, {
@@ -758,13 +788,16 @@
         }
 
         container.innerHTML = ADMIN_SHEET_HISTORY.map((h, hIdx) => {
-          const ringkasan = (h.pesilat || []).map(p => `${p.starred ? '⭐ ' : ''}${p.nama}: <b>${p.jumlah}</b>`).join(' | ');
+          const ringkasan = (h.pesilat || []).map(p => {
+            const remTxt = p.remark ? ` <i>(${escapeHtmlText(p.remark)})</i>` : '';
+            return `${p.starred ? '⭐ ' : ''}${escapeHtmlText(p.nama)}: <b>${p.jumlah}</b>${remTxt}`;
+          }).join(' | ');
           return `
             <div class="border rounded-xl p-3 bg-slate-50 space-y-2">
               <div class="flex flex-wrap justify-between items-center gap-2">
                 <div>
-                  <span class="text-xs font-black text-slate-800">${h.timeStr || '-'}</span>
-                  <span class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${h.source || 'SIMPANAN'}</span>
+                  <span class="text-xs font-black text-slate-800">${escapeHtmlText(h.timeStr || '-')}</span>
+                  <span class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${escapeHtmlText(h.source || 'SIMPANAN')}</span>
                 </div>
                 <button type="button" onclick="pulihHistorySheet(${hIdx})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs shadow transition">
                   ♻️ Pulihkan Rekod
@@ -831,31 +864,34 @@
           <div class="border rounded-xl p-4 bg-slate-50 space-y-2 shadow-sm">
             <div class="flex justify-between items-start gap-2">
               <div>
-                <span class="font-mono text-xs font-black bg-slate-900 text-amber-400 px-2 py-0.5 rounded">${devId}</span>
-                <div class="font-bold text-sm text-slate-800 mt-1">${item.penguji || 'Belum Ditetapkan'}</div>
-                <div class="text-xs text-slate-500">${item.peringkat || '-'} • Kumpulan ${item.kumpulan || '-'}</div>
+                <span class="font-mono text-xs font-black bg-slate-900 text-amber-400 px-2 py-0.5 rounded">${escapeHtmlText(devId)}</span>
+                <div class="font-bold text-sm text-slate-800 mt-1">${escapeHtmlText(item.penguji || 'Belum Ditetapkan')}</div>
+                <div class="text-xs text-slate-500">${escapeHtmlText(item.peringkat || '-')} • Kumpulan ${escapeHtmlText(item.kumpulan || '-')}</div>
               </div>
               <div class="flex gap-1">
                 <button onclick="resetSatuPeranti('${devId}')" class="bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">Tetap Semula</button>
                 <button onclick="padamSatuLog('${devId}')" class="bg-red-500 hover:bg-red-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">Padam</button>
               </div>
             </div>
-            <div class="text-[11px] text-slate-600 font-mono">Helaian: ${item.sheetTitle || '-'}</div>
+            <div class="text-[11px] text-slate-600 font-mono">Helaian: ${escapeHtmlText(item.sheetTitle || '-')}</div>
             <div class="space-y-1">
               <div class="text-[11px] font-bold text-slate-700">Senarai Peserta (${pesilatArr.length}):</div>
               <div class="max-h-40 overflow-y-auto border rounded-lg bg-white divide-y divide-slate-100">
                 ${pesilatArr.length === 0
                   ? `<div class="p-2 text-[11px] text-slate-400 italic">Tiada rekod peserta</div>`
                   : pesilatArr.map((p, idx) => `
-                      <div class="px-2.5 py-1.5 text-[11px] flex justify-between items-center gap-2">
-                        <span class="font-semibold text-slate-800 truncate">${idx + 1}. ${p.starred ? '⭐ ' : ''}${p.nama}</span>
-                        <span class="font-mono font-bold text-amber-700 flex-shrink-0">${p.jumlah || 0}</span>
+                      <div class="px-2.5 py-1.5 text-[11px] space-y-0.5">
+                        <div class="flex justify-between items-center gap-2">
+                          <span class="font-semibold text-slate-800 truncate">${idx + 1}. ${p.starred ? '⭐ ' : ''}${escapeHtmlText(p.nama)}</span>
+                          <span class="font-mono font-bold text-amber-700 flex-shrink-0">${p.jumlah || 0}</span>
+                        </div>
+                        ${p.remark ? `<div class="text-[10px] text-slate-500 pl-3 truncate">Remark: ${escapeHtmlText(p.remark)}</div>` : ''}
                       </div>
                     `).join('')
                 }
               </div>
             </div>
-            <div class="text-[10px] text-slate-400">Kemaskini terakhir: ${item.lastUpdate || '-'}</div>
+            <div class="text-[10px] text-slate-400">Kemaskini terakhir: ${escapeHtmlText(item.lastUpdate || '-')}</div>
           </div>
         `;
       }).join('');
@@ -869,8 +905,8 @@
       }
       container.innerHTML = notifLogs.map(n => `
         <div class="p-2 bg-slate-50 border rounded-lg flex justify-between gap-2">
-          <span class="font-medium text-slate-700">${n.message}</span>
-          <span class="text-[10px] text-slate-400 whitespace-nowrap">${n.timeStr || ''}</span>
+          <span class="font-medium text-slate-700">${escapeHtmlText(n.message)}</span>
+          <span class="text-[10px] text-slate-400 whitespace-nowrap">${escapeHtmlText(n.timeStr || '')}</span>
         </div>
       `).join('');
     }
