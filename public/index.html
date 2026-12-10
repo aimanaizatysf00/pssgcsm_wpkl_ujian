@@ -22,6 +22,20 @@
       border-color: #f59e0b !important;
       background-color: #fef3c7 !important;
     }
+    .pesilat-row,
+    .pesilat-row *:not(input):not(textarea) {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .pesilat-row {
+      touch-action: pan-y;
+    }
+    .drag-handle-pesilat {
+      touch-action: none;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-800 min-h-screen font-sans flex flex-col justify-between">
@@ -304,6 +318,9 @@
     let LANGKAH_SEMASA = 1;
     let draggedPesilatIndex = null;
     let touchDragIndex = null;
+    let touchDragStartX = 0;
+    let touchDragStartY = 0;
+    let touchDragActive = false;
     let ACTIVE_REMARK_PIDX = null;
     let step3EnteredAt = Number(localStorage.getItem('SILAT_STEP3_ENTERED_AT') || 0);
     
@@ -796,6 +813,11 @@
         return `
         <div id="pesilatRow_${pIdx}"
              draggable="${IS_EDIT_MODE ? 'true' : 'false'}"
+             oncontextmenu="return handleRowContextMenu(event);"
+             ontouchstart="handleRowTouchStart(event, ${pIdx})"
+             ontouchmove="handleRowTouchMove(event)"
+             ontouchend="handleRowTouchEnd(event)"
+             ontouchcancel="handleRowTouchCancel()"
              ondragstart="handleDragStart(event, ${pIdx})"
              ondragover="handleDragOver(event, ${pIdx})"
              ondragleave="handleDragLeave(event)"
@@ -805,10 +827,7 @@
           
           <div class="w-64 flex-shrink-0 border-r border-slate-200 pr-3 flex items-center justify-between gap-2 text-xs">
             <div class="flex items-start gap-1.5 flex-1 min-w-0">
-              <span ontouchstart="handleTouchStart(event, ${pIdx})"
-                    ontouchmove="handleTouchMove(event)"
-                    ontouchend="handleTouchEnd(event)"
-                    class="drag-handle-pesilat select-none text-base leading-none h-6 inline-flex items-center flex-shrink-0 touch-none ${IS_EDIT_MODE ? 'cursor-grab active:cursor-grabbing text-slate-400 hover:text-amber-600' : 'opacity-30 cursor-not-allowed text-slate-400'}"
+              <span class="drag-handle-pesilat select-none text-base leading-none h-6 inline-flex items-center flex-shrink-0 ${IS_EDIT_MODE ? 'cursor-grab active:cursor-grabbing text-slate-400 hover:text-amber-600' : 'opacity-30 cursor-not-allowed text-slate-400'}"
                     title="Tarik untuk menyusun semula kedudukan">⠿</span>
 
               <!-- Lajur 1: Bintang di atas, Nota sejajar di bawah -->
@@ -978,36 +997,87 @@
       draggedPesilatIndex = null;
     }
 
-    function handleTouchStart(e, pIdx) {
-      if (!IS_EDIT_MODE) return;
-      touchDragIndex = pIdx;
-      const row = document.getElementById(`pesilatRow_${pIdx}`);
-      if (row) row.classList.add('opacity-70');
+    function handleRowContextMenu(e) {
+      if (!IS_EDIT_MODE) return true;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+        return true;
+      }
+      e.preventDefault();
+      return false;
     }
 
-    function handleTouchMove(e) {
-      if (!IS_EDIT_MODE || touchDragIndex === null) return;
-      e.preventDefault();
+    function handleRowTouchStart(e, pIdx) {
+      if (!IS_EDIT_MODE || !e.touches || e.touches.length === 0) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.closest('button'))) {
+        return;
+      }
+
+      if (window.getSelection) {
+        const sel = window.getSelection();
+        if (sel && sel.removeAllRanges) sel.removeAllRanges();
+      }
+
+      touchDragIndex = pIdx;
+      touchDragActive = false;
+      touchDragStartX = e.touches[0].clientX;
+      touchDragStartY = e.touches[0].clientY;
+    }
+
+    function handleRowTouchMove(e) {
+      if (!IS_EDIT_MODE || touchDragIndex === null || !e.touches || e.touches.length === 0) return;
+
       const touch = e.touches[0];
-      const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
-      const rowUnder = elUnder ? elUnder.closest('.pesilat-row') : null;
-      document.querySelectorAll('.pesilat-row').forEach(el => el.classList.remove('drag-over'));
-      if (rowUnder && Number(rowUnder.dataset.pidx) !== touchDragIndex) {
-        rowUnder.classList.add('drag-over');
+      const dx = Math.abs(touch.clientX - touchDragStartX);
+      const dy = Math.abs(touch.clientY - touchDragStartY);
+
+      if (!touchDragActive) {
+        if (dy > 8 && dy > dx * 1.15) {
+          touchDragActive = true;
+          const row = document.getElementById(`pesilatRow_${touchDragIndex}`);
+          if (row) row.classList.add('opacity-70');
+          if (window.getSelection) {
+            const sel = window.getSelection();
+            if (sel && sel.removeAllRanges) sel.removeAllRanges();
+          }
+        } else {
+          return;
+        }
+      }
+
+      if (touchDragActive) {
+        if (e.cancelable) e.preventDefault();
+        if (window.getSelection) {
+          const sel = window.getSelection();
+          if (sel && sel.removeAllRanges) sel.removeAllRanges();
+        }
+        const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+        const rowUnder = elUnder ? elUnder.closest('.pesilat-row') : null;
+        document.querySelectorAll('.pesilat-row').forEach(el => el.classList.remove('drag-over'));
+        if (rowUnder && Number(rowUnder.dataset.pidx) !== touchDragIndex) {
+          rowUnder.classList.add('drag-over');
+        }
       }
     }
 
-    function handleTouchEnd(e) {
+    function handleRowTouchEnd(e) {
       if (!IS_EDIT_MODE || touchDragIndex === null) return;
-      const touch = e.changedTouches[0];
-      const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
-      const rowUnder = elUnder ? elUnder.closest('.pesilat-row') : null;
+
       const startIdx = touchDragIndex;
+      const wasDragging = touchDragActive;
+      const touch = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : null;
 
       document.querySelectorAll('.pesilat-row').forEach(el => {
         el.classList.remove('opacity-70', 'drag-over');
       });
+
       touchDragIndex = null;
+      touchDragActive = false;
+
+      if (!wasDragging || !touch) return;
+      if (e.cancelable) e.preventDefault();
+
+      const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+      const rowUnder = elUnder ? elUnder.closest('.pesilat-row') : null;
 
       if (rowUnder) {
         const targetIdx = Number(rowUnder.dataset.pidx);
@@ -1015,6 +1085,14 @@
           susunSemulaPesilat(startIdx, targetIdx);
         }
       }
+    }
+
+    function handleRowTouchCancel() {
+      document.querySelectorAll('.pesilat-row').forEach(el => {
+        el.classList.remove('opacity-70', 'drag-over');
+      });
+      touchDragIndex = null;
+      touchDragActive = false;
     }
 
     function toggleStarPesilat(pIdx) {
