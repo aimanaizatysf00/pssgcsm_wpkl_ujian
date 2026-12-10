@@ -43,9 +43,10 @@
         <span class="bg-amber-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">Admin</span>
         <h1 class="text-2xl font-black text-white mt-1">PAPAN PEMUKA PEMANTAUAN UJIAN</h1>
         <p class="text-xs text-slate-300">Pemantauan peranti penguji secara langsung, pengemaskinian markah helaian serta semakan sejarah simpanan</p>
+        <div id="autoSyncInfo" class="text-[11px] text-amber-300 font-semibold mt-1.5">🔄 Auto-kemaskini setiap 30 saat aktif</div>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button onclick="muatLogAdmin()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 font-bold px-4 py-2 rounded-xl text-xs transition shadow">
+        <button onclick="muatLogAdmin(true)" class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 font-bold px-4 py-2 rounded-xl text-xs transition shadow">
           🔄 Muat Semula Data
         </button>
       </div>
@@ -83,7 +84,7 @@
     </section>
 
     <!-- BAHAGIAN EDIT MARKAH SHEET & SEJARAH (HISTORY) -->
-    <section class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
+    <section id="adminSheetEditorSection" class="bg-white rounded-2xl shadow-xl p-5 border border-slate-200 space-y-4">
       <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
         <div>
           <h2 class="text-base font-black text-slate-800">📝 Penyuntingan Markah Helaian & Sejarah Simpanan (History)</h2>
@@ -169,6 +170,7 @@
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwZhDCDsYAWWcJggcnXiPhH-oYi7fCb2_UUmj343BvG0gE6Q6GIbwziunzxSkD1BQDw9Q/exec";
     const ADMIN_PASSWORD = "adminpssgcsmwpkl";
+    const AUTO_REFRESH_INTERVAL_MS = 15000;
 
     const SENARAI_TALI_PINGGANG_LALAI = [
       "Pra Awan Putih",
@@ -190,6 +192,32 @@
     let DB_TETAPAN_ADMIN = {};
     let adminDraggedIdx = null;
     let adminTouchDragIdx = null;
+    let adminAutoRefreshTimer = null;
+    let lastUserEditActivityAt = 0;
+
+    function tandaAktivitiSuntinganAdmin() {
+      lastUserEditActivityAt = Date.now();
+    }
+
+    function sedangSuntingAtauBukaModal() {
+      const historyModalOpen = !document.getElementById('historySheetModal')?.classList.contains('hidden');
+      if (historyModalOpen) return true;
+      if (adminDraggedIdx !== null || adminTouchDragIdx !== null) return true;
+
+      const editorSection = document.getElementById('adminSheetEditorSection');
+      const activeEl = document.activeElement;
+      if (editorSection && activeEl && editorSection.contains(activeEl)) {
+        const tag = activeEl.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      }
+
+      // Tangguh auto-refresh selama 15 saat selepas interaksi terakhir pada input/jadual editor
+      if (lastUserEditActivityAt > 0 && (Date.now() - lastUserEditActivityAt) < 15000) {
+        return true;
+      }
+
+      return false;
+    }
 
     function escapeHtmlAttr(str) {
       return String(str ?? '')
@@ -337,24 +365,32 @@
         errEl.classList.add('hidden');
         document.getElementById('inputPasswordAdmin').value = '';
         semakStatusAuthAdmin();
-        muatLogAdmin();
+        muatLogAdmin(true);
       } else {
         errEl.classList.remove('hidden');
       }
     }
 
+    function mulaAutoRefreshAdmin() {
+      if (adminAutoRefreshTimer) clearInterval(adminAutoRefreshTimer);
+      adminAutoRefreshTimer = setInterval(() => {
+        if (sessionStorage.getItem('SILAT_ADMIN_AUTH_OK') !== '1') return;
+        if (document.hidden) return;
+        if (sedangSuntingAtauBukaModal()) return;
+        muatLogAdmin(false);
+      }, AUTO_REFRESH_INTERVAL_MS);
+    }
+
     window.onload = function() {
       if (!semakStatusAuthAdmin()) return;
-      muatLogAdmin();
-      setInterval(() => {
-        if (sessionStorage.getItem('SILAT_ADMIN_AUTH_OK') === '1') {
-          muatLogAdmin();
-        }
-      }, 10000);
+      muatLogAdmin(true);
+      mulaAutoRefreshAdmin();
     };
 
-    async function muatLogAdmin() {
+    async function muatLogAdmin(manual = false) {
       if (sessionStorage.getItem('SILAT_ADMIN_AUTH_OK') !== '1') return;
+      if (!manual && sedangSuntingAtauBukaModal()) return;
+
       try {
         await muatTetapanAdminJikaPerlu();
         const res = await fetch(`${APPS_SCRIPT_URL}?action=getAdminLogs`);
@@ -372,6 +408,12 @@
         if (statusEl) {
           statusEl.innerText = "● Bersambung";
           statusEl.className = "text-sm font-bold text-emerald-400 mt-2";
+        }
+
+        const syncInfoEl = document.getElementById('autoSyncInfo');
+        if (syncInfoEl) {
+          const masaKini = new Date().toLocaleTimeString("ms-MY");
+          syncInfoEl.innerText = `🔄 Auto-kemaskini setiap 30s • Terakhir: ${masaKini}`;
         }
 
         isiDropdownSheetAdmin(sheetList);
@@ -473,6 +515,7 @@
     }
 
     async function muatDataSheetAdmin() {
+      tandaAktivitiSuntinganAdmin();
       const sheetName = document.getElementById('adminSheetSelector').value;
       const editorBox = document.getElementById('adminSheetEditorContainer');
       const emptyHint = document.getElementById('adminSheetEmptyHint');
@@ -538,6 +581,7 @@
     }
 
     function susunSemulaPesilatAdmin(fromIdx, toIdx) {
+      tandaAktivitiSuntinganAdmin();
       if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
       if (fromIdx < 0 || fromIdx >= ADMIN_CURRENT_PESILAT.length || toIdx < 0 || toIdx >= ADMIN_CURRENT_PESILAT.length) return;
 
@@ -547,6 +591,7 @@
     }
 
     function gerakPesilatAdmin(idx, arah) {
+      tandaAktivitiSuntinganAdmin();
       const targetIdx = idx + arah;
       if (targetIdx < 0 || targetIdx >= ADMIN_CURRENT_PESILAT.length) return;
       susunSemulaPesilatAdmin(idx, targetIdx);
@@ -557,6 +602,7 @@
         e.preventDefault();
         return;
       }
+      tandaAktivitiSuntinganAdmin();
       adminDraggedIdx = idx;
       e.dataTransfer.effectAllowed = 'move';
       e.currentTarget.classList.add('opacity-50');
@@ -564,6 +610,7 @@
 
     function handleAdminDragOver(e, idx) {
       e.preventDefault();
+      tandaAktivitiSuntinganAdmin();
       e.dataTransfer.dropEffect = 'move';
       document.querySelectorAll('.admin-pesilat-row').forEach(row => row.classList.remove('admin-drag-over'));
       if (adminDraggedIdx !== null && adminDraggedIdx !== idx) {
@@ -577,6 +624,7 @@
 
     function handleAdminDrop(e, targetIdx) {
       e.preventDefault();
+      tandaAktivitiSuntinganAdmin();
       e.currentTarget.classList.remove('admin-drag-over');
       if (adminDraggedIdx !== null && adminDraggedIdx !== targetIdx) {
         susunSemulaPesilatAdmin(adminDraggedIdx, targetIdx);
@@ -588,9 +636,11 @@
       e.currentTarget.classList.remove('opacity-50');
       document.querySelectorAll('.admin-pesilat-row').forEach(row => row.classList.remove('admin-drag-over'));
       adminDraggedIdx = null;
+      tandaAktivitiSuntinganAdmin();
     }
 
     function handleAdminTouchStart(e, idx) {
+      tandaAktivitiSuntinganAdmin();
       adminTouchDragIdx = idx;
       const row = document.getElementById(`adminPesilatRow_${idx}`);
       if (row) row.classList.add('opacity-70');
@@ -599,6 +649,7 @@
     function handleAdminTouchMove(e) {
       if (adminTouchDragIdx === null) return;
       e.preventDefault();
+      tandaAktivitiSuntinganAdmin();
       const touch = e.touches[0];
       const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
       const rowUnder = elUnder ? elUnder.closest('.admin-pesilat-row') : null;
@@ -619,6 +670,7 @@
         row.classList.remove('opacity-70', 'admin-drag-over');
       });
       adminTouchDragIdx = null;
+      tandaAktivitiSuntinganAdmin();
 
       if (rowUnder) {
         const targetIdx = Number(rowUnder.dataset.pidx);
@@ -691,6 +743,7 @@
               return `
                 <td class="p-1.5 text-center">
                   <input type="number" min="0" max="${maxVal}" value="${p.markahArray[kIdx] !== undefined ? p.markahArray[kIdx] : 0}"
+                         onfocus="tandaAktivitiSuntinganAdmin()"
                          oninput="ubahMarkahAdmin(this, ${idx}, ${kIdx}, this.value)"
                          class="w-16 p-1 border rounded text-center font-bold focus:ring-2 focus:ring-amber-500 outline-none">
                 </td>
@@ -699,6 +752,7 @@
             <td id="adminJumlah_${idx}" class="p-2 text-center font-black text-amber-700 bg-amber-50">${total}</td>
             <td class="p-1.5 min-w-[160px]">
               <input type="text" value="${escapeHtmlAttr(p.remark || '')}"
+                     onfocus="tandaAktivitiSuntinganAdmin()"
                      oninput="ubahRemarkAdmin(${idx}, this.value)"
                      placeholder="Catatan..."
                      class="w-full min-w-[140px] p-1 border rounded text-xs font-medium text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none">
@@ -709,11 +763,13 @@
     }
 
     function ubahRemarkAdmin(idx, val) {
+      tandaAktivitiSuntinganAdmin();
       if (!ADMIN_CURRENT_PESILAT[idx]) return;
       ADMIN_CURRENT_PESILAT[idx].remark = val;
     }
 
     function toggleAdminStar(idx) {
+      tandaAktivitiSuntinganAdmin();
       const cur = ADMIN_CURRENT_PESILAT[idx].starred;
       ADMIN_CURRENT_PESILAT.forEach(p => p.starred = false);
       ADMIN_CURRENT_PESILAT[idx].starred = !cur;
@@ -721,6 +777,7 @@
     }
 
     function ubahMarkahAdmin(inputEl, pIdx, kIdx, val) {
+      tandaAktivitiSuntinganAdmin();
       const maxVal = ADMIN_CURRENT_MARKAH_MAKS[kIdx] || 100;
       let num = Number(val) || 0;
 
@@ -758,8 +815,9 @@
         });
         const data = await res.json();
         if (data.success) {
+          lastUserEditActivityAt = 0;
           alert("✅ " + data.message);
-          muatLogAdmin();
+          muatLogAdmin(true);
         } else {
           alert("Gagal menyimpan perubahan: " + data.message);
         }
@@ -836,10 +894,11 @@
         });
         const data = await res.json();
         if (data.success) {
+          lastUserEditActivityAt = 0;
           alert("✅ Rekod markah berjaya dipulihkan ke helaian dan peranti penguji.");
           tutupModalHistorySheet();
           await muatDataSheetAdmin();
-          muatLogAdmin();
+          muatLogAdmin(true);
         } else {
           alert("Gagal memulihkan rekod markah: " + data.message);
         }
@@ -925,7 +984,7 @@
         const data = await res.json();
         if (data.success) {
           input.value = '';
-          muatLogAdmin();
+          muatLogAdmin(true);
         }
       } catch (e) {
         alert("Gagal menghantar pengumuman.");
@@ -939,7 +998,7 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'clearNotifLogs' })
       });
-      muatLogAdmin();
+      muatLogAdmin(true);
     }
 
     async function resetSatuPeranti(deviceId) {
@@ -949,7 +1008,7 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'resetDevice', deviceId: deviceId })
       });
-      muatLogAdmin();
+      muatLogAdmin(true);
     }
 
     async function resetSemuaPeranti() {
@@ -959,7 +1018,7 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'resetAllDevices' })
       });
-      muatLogAdmin();
+      muatLogAdmin(true);
     }
 
     async function padamSatuLog(deviceId) {
@@ -969,7 +1028,7 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'deleteDeviceLog', deviceId: deviceId })
       });
-      muatLogAdmin();
+      muatLogAdmin(true);
     }
 
     async function padamSemuaLog() {
@@ -979,7 +1038,7 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'deleteAllDeviceLogs' })
       });
-      muatLogAdmin();
+      muatLogAdmin(true);
     }
   </script>
 </body>
