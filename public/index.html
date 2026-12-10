@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sistem Penilaian Ujian Kenaikan Tali Pinggang</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
   <style>
     .glass-card {
       background: rgba(255, 255, 255, 0.98);
@@ -312,7 +312,7 @@
   </footer>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxOBWnSEUyGetLsbmmtl98WsJd4xT_ZsNadMRst9GVdDCJLh_uIIQ_Rn1IqV12IgHhwtw/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwbrfeL6cAlqiKhbwfD299zDTaKDWaTjbA0uieaMCkVP8boSwwCwtFvbsDvAAIRB9v/exec";
     const SISTEM_PASSWORD = "wpkl";
     const HOLD_DELAY_MS = 450;
 
@@ -1637,7 +1637,7 @@
 
     async function pingStatusAndNotif() {
       try {
-        const resN = await fetch(`${APPS_SCRIPT_URL}?action=getNotif`);
+        const resN = await fetch(`${APPS_SCRIPT_URL}?action=getNotif&deviceId=${encodeURIComponent(DEVICE_ID)}`);
         const dataN = await resN.json();
         
         if (dataN.success && dataN.notif && dataN.notif.message) {
