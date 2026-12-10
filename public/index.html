@@ -498,7 +498,7 @@
       const btn = document.getElementById(`btnRemark_${pIdx}`);
       if (!btn) return;
 
-      const baseClass = "btn-remark-pesilat inline-flex items-center justify-center w-7 h-6 rounded-lg text-xs font-bold border transition flex-shrink-0";
+      const baseClass = "btn-remark-pesilat inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold border transition flex-shrink-0";
       const colorClass = adaRemark
         ? "bg-amber-400 border-amber-500 text-slate-950 shadow-sm hover:bg-amber-300"
         : "bg-slate-100 border-slate-300 text-slate-500 hover:bg-slate-200 hover:text-slate-700";
@@ -798,27 +798,32 @@
                     class="drag-handle-pesilat select-none text-base leading-none pt-0.5 flex-shrink-0 touch-none ${IS_EDIT_MODE ? 'cursor-grab active:cursor-grabbing text-slate-400 hover:text-amber-600' : 'opacity-30 cursor-not-allowed text-slate-400'}"
                     title="Tarik untuk menyusun semula kedudukan">⠿</span>
               <div class="space-y-1 flex-1 min-w-0">
+                <!-- Baris 1: ⭐ #1 Nama Peserta -->
                 <div class="flex items-start gap-1">
-                  <button type="button" onclick="toggleStarPesilat(${pIdx})" ${IS_EDIT_MODE ? '' : 'disabled'} class="btn-star-pesilat text-base focus:outline-none transition transform hover:scale-110 flex-shrink-0 ${IS_EDIT_MODE ? '' : 'opacity-40 cursor-not-allowed'}" title="${isStarred ? 'Batalkan Tanda Peserta Cemerlang' : 'Tandakan Peserta Cemerlang'}">
+                  <button type="button" onclick="toggleStarPesilat(${pIdx})" ${IS_EDIT_MODE ? '' : 'disabled'} class="btn-star-pesilat text-sm leading-none pt-0.5 focus:outline-none transition transform hover:scale-110 flex-shrink-0 ${IS_EDIT_MODE ? '' : 'opacity-40 cursor-not-allowed'}" title="${isStarred ? 'Batalkan Tanda Peserta Cemerlang' : 'Tandakan Peserta Cemerlang'}">
                     ${isStarred ? '⭐' : '☆'}
                   </button>
-                  <span class="font-black text-amber-700 flex-shrink-0">#${pIdx + 1}</span>
+                  <span class="font-black text-amber-700 leading-snug flex-shrink-0">#${pIdx + 1}</span>
                   <div class="font-bold text-slate-800 leading-snug break-words">${escapeHtmlText(p.nama)}</div>
                 </div>
-                <div class="text-[11px] text-slate-600 font-mono font-semibold break-all">
-                  ${escapeHtmlText(p.ic)}
-                </div>
-                <div class="flex items-center justify-between gap-1.5 pt-0.5">
-                  <span class="bg-slate-200/80 text-slate-700 px-1.5 py-0.5 rounded text-[10px] font-semibold inline-block break-words min-w-0">
-                    ${escapeHtmlText(p.gelanggang)}
-                  </span>
-                  <button type="button"
-                          id="btnRemark_${pIdx}"
-                          onclick="bukaModalRemark(${pIdx})"
-                          ${IS_EDIT_MODE ? '' : 'disabled'}
-                          class="btn-remark-pesilat inline-flex items-center justify-center w-7 h-6 rounded-lg text-xs font-bold border transition flex-shrink-0 bg-slate-100 border-slate-300 text-slate-500">
-                    📝
-                  </button>
+
+                <!-- Baris 2 & 3 sejajar dengan Nama Peserta (selepas ⭐ #1) -->
+                <div class="pl-[2.6rem] space-y-1">
+                  <div class="text-[11px] text-slate-600 font-mono font-semibold break-all leading-tight">
+                    ${escapeHtmlText(p.ic)}
+                  </div>
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <button type="button"
+                            id="btnRemark_${pIdx}"
+                            onclick="bukaModalRemark(${pIdx})"
+                            ${IS_EDIT_MODE ? '' : 'disabled'}
+                            class="btn-remark-pesilat inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold border transition flex-shrink-0 bg-slate-100 border-slate-300 text-slate-500">
+                      📝
+                    </button>
+                    <span class="bg-slate-200/80 text-slate-700 px-1.5 py-0.5 rounded text-[10px] font-semibold inline-block break-words min-w-0">
+                      ${escapeHtmlText(p.gelanggang)}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
