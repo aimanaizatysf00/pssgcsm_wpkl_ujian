@@ -163,7 +163,7 @@
       <div class="flex justify-between items-center border-b border-slate-200 pb-1.5 flex-shrink-0 gap-2">
         <div class="flex items-center gap-2 flex-wrap">
           <h3 class="text-sm sm:text-lg font-bold text-slate-800">Pengurusan Peserta Dalam Sesi</h3>
-          <span id="jumlahPesilatModalBadge" class="text-[11px] bg-amber-100 text-amber-800 border border-amber-200 font-bold px-2.5 py-0.5 rounded-full">Jumlah: 0</span>
+          <span id="jumlahPesilatModalBadge" class="text-[11px] bg-amber-100 text-amber-800 border border-amber-200 font-bold px-2.5 py-0.5 rounded-full">Jumlah Peserta : 0/0</span>
         </div>
         <button onclick="tutupModalPesilat()" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none px-1">&times;</button>
       </div>
@@ -252,7 +252,7 @@
         </h2>
         <div class="flex items-center gap-2 flex-wrap">
           <span id="labelTaliPinggangDipilih" class="text-xs bg-amber-100 text-amber-800 border border-amber-200 font-bold px-3 py-1 rounded-full"></span>
-          <span id="jumlahPesilatLangkah2Badge" class="text-xs bg-slate-200 text-slate-800 border border-slate-300 font-bold px-3 py-1 rounded-full">Jumlah: 0</span>
+          <span id="jumlahPesilatLangkah2Badge" class="text-xs bg-slate-200 text-slate-800 border border-slate-300 font-bold px-3 py-1 rounded-full">Jumlah Peserta : 0/0</span>
         </div>
       </div>
 
@@ -348,17 +348,20 @@
         .replace(/>/g, '&gt;');
     }
 
-    function kemaskiniJumlahTaliPinggang(tp, jumlahPapar, jumlahPenuh) {
+    function kemaskiniJumlahTaliPinggang(tp, jumlahDitanda, jumlahPenuh) {
+      const total = typeof jumlahPenuh === 'number' ? jumlahPenuh : 0;
+      const ditanda = typeof jumlahDitanda === 'number' ? jumlahDitanda : 0;
+      const prefix = tp ? `${tp} | ` : '';
+      const teks = `${prefix}Jumlah Peserta : ${ditanda}/${total}`;
+
       const badgeStep2 = document.getElementById('jumlahPesilatLangkah2Badge');
       if (badgeStep2) {
-        const labelTp = tp ? `${tp}: ` : '';
-        badgeStep2.innerText = `${labelTp}Jumlah: ${jumlahPapar}`;
+        badgeStep2.innerText = teks;
       }
 
       const badgeModal = document.getElementById('jumlahPesilatModalBadge');
       if (badgeModal) {
-        const labelTp = tp ? `${tp}: ` : '';
-        badgeModal.innerText = `${labelTp}Jumlah: ${jumlahPapar}${typeof jumlahPenuh === 'number' ? ` / ${jumlahPenuh}` : ''}`;
+        badgeModal.innerText = teks;
       }
     }
 
@@ -441,7 +444,7 @@
         const senaraiContainer = document.getElementById('senaraiPesilatContainer');
         if (senaraiContainer) senaraiContainer.innerHTML = '';
 
-        kemaskiniJumlahTaliPinggang('', 0);
+        kemaskiniJumlahTaliPinggang('', 0, 0);
         tunjukLangkah(1, false);
         await hantarLogPenguji();
       } finally {
@@ -697,6 +700,15 @@
       tunjukLangkah(2);
     }
 
+    function kiraDitandaBagiPeringkat(senaraiPeringkat, setPilihan) {
+      const icsPeringkat = new Set(senaraiPeringkat.map(item => String(item.ic)));
+      let count = 0;
+      setPilihan.forEach(id => {
+        if (icsPeringkat.has(String(id))) count++;
+      });
+      return count;
+    }
+
     function toggleChkStep2(ic, isChecked) {
       const cleanId = String(ic);
       if (isChecked) {
@@ -704,6 +716,10 @@
       } else {
         PILIHAN_STEP2_ICS.delete(cleanId);
       }
+
+      const tp = document.getElementById('pilihTaliPinggang').value;
+      const senaraiPeringkat = DB_PESILAT.filter(p => p.peringkat.toLowerCase() === tp.toLowerCase());
+      kemaskiniJumlahTaliPinggang(tp, kiraDitandaBagiPeringkat(senaraiPeringkat, PILIHAN_STEP2_ICS), senaraiPeringkat.length);
     }
 
     function renderSenaraiLangkah2() {
@@ -720,7 +736,7 @@
         return padanCarian;
       });
 
-      kemaskiniJumlahTaliPinggang(tp, tapisPesilat.length, senaraiPeringkat.length);
+      kemaskiniJumlahTaliPinggang(tp, kiraDitandaBagiPeringkat(senaraiPeringkat, PILIHAN_STEP2_ICS), senaraiPeringkat.length);
 
       if (tapisPesilat.length === 0) {
         container.innerHTML = `<p class="text-center text-sm text-slate-400 py-4">${keyword ? 'Tiada rekod peserta yang sepadan dengan carian.' : 'Tiada rekod peserta ditemui bagi peringkat ini.'}</p>`;
@@ -749,8 +765,17 @@
       const allChecked = Array.from(chks).every(c => c.checked);
       chks.forEach(c => {
         c.checked = !allChecked;
-        toggleChkStep2(c.value, c.checked);
+        const cleanId = String(c.value);
+        if (c.checked) {
+          PILIHAN_STEP2_ICS.add(cleanId);
+        } else {
+          PILIHAN_STEP2_ICS.delete(cleanId);
+        }
       });
+
+      const tp = document.getElementById('pilihTaliPinggang').value;
+      const senaraiPeringkat = DB_PESILAT.filter(p => p.peringkat.toLowerCase() === tp.toLowerCase());
+      kemaskiniJumlahTaliPinggang(tp, kiraDitandaBagiPeringkat(senaraiPeringkat, PILIHAN_STEP2_ICS), senaraiPeringkat.length);
     }
 
     async function ciptaSesiUjian() {
@@ -1295,7 +1320,7 @@
         return padanCarian;
       });
 
-      kemaskiniJumlahTaliPinggang(tp, MODAL_TEMP_PESILAT.length, senaraiPeringkat.length);
+      kemaskiniJumlahTaliPinggang(tp, kiraDitandaBagiPeringkat(senaraiPeringkat, new Set(MODAL_TEMP_PESILAT.map(item => String(item.ic)))), senaraiPeringkat.length);
 
       if (senarai.length === 0) {
         container.innerHTML = `<p class="text-center text-xs text-slate-400 py-4">Tiada rekod peserta ditemui.</p>`;
@@ -1322,7 +1347,7 @@
     function togglePilihPesilatModal(ic, nama, gelanggang, isChecked) {
       const cleanId = String(ic);
       const tp = document.getElementById('pilihTaliPinggang').value;
-      const jumlahPeringkat = DB_PESILAT.filter(p => p.peringkat.toLowerCase() === tp.toLowerCase()).length;
+      const senaraiPeringkat = DB_PESILAT.filter(p => p.peringkat.toLowerCase() === tp.toLowerCase());
 
       if (isChecked) {
         if (!MODAL_TEMP_PESILAT.some(p => String(p.ic) === cleanId)) {
@@ -1343,7 +1368,7 @@
         MODAL_TEMP_PESILAT = MODAL_TEMP_PESILAT.filter(p => String(p.ic) !== cleanId);
       }
 
-      kemaskiniJumlahTaliPinggang(tp, MODAL_TEMP_PESILAT.length, jumlahPeringkat);
+      kemaskiniJumlahTaliPinggang(tp, kiraDitandaBagiPeringkat(senaraiPeringkat, new Set(MODAL_TEMP_PESILAT.map(item => String(item.ic)))), senaraiPeringkat.length);
     }
 
     function kemaskiniPesilatSesi() {
