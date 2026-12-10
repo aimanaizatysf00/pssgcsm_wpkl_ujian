@@ -256,8 +256,8 @@
   </footer>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwsI5DClkOpN0im4aRJ7jDVeJABMV-0Ot9AIe9G7uz75jHAw0kpPqyMVQylhladj9OstA/exec";
-    const SISTEM_PASSWORD = "riyadhrestu";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwZhDCDsYAWWcJggcnXiPhH-oYi7fCb2_UUmj343BvG0gE6Q6GIbwziunzxSkD1BQDw9Q/exec";
+    const SISTEM_PASSWORD = "wpkl";
 
     let DB_PESILAT = [];
     let DB_TETAPAN = {};
@@ -277,6 +277,14 @@
     if (!DEVICE_ID) {
       DEVICE_ID = 'DEV_' + Math.random().toString(36).substring(2, 8).toUpperCase();
       localStorage.setItem('SILAT_DEV_ID', DEVICE_ID);
+    }
+
+    function escapeHtmlAttr(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
     }
 
     function semakStatusAuth() {
@@ -453,8 +461,20 @@
     }
 
     function kemaskiniUIModEdit() {
-      const inputs = document.querySelectorAll('#papanPenilaianContainer input[type="number"]');
-      inputs.forEach(inp => {
+      const scoreInputs = document.querySelectorAll('#papanPenilaianContainer input[type="number"]');
+      scoreInputs.forEach(inp => {
+        inp.disabled = !IS_EDIT_MODE;
+        if (IS_EDIT_MODE) {
+          inp.classList.remove('opacity-75', 'cursor-not-allowed', 'bg-slate-200');
+          inp.classList.add('bg-white');
+        } else {
+          inp.classList.add('opacity-75', 'cursor-not-allowed', 'bg-slate-200');
+          inp.classList.remove('bg-white');
+        }
+      });
+
+      const remarkInputs = document.querySelectorAll('.inputRemarkPesilat');
+      remarkInputs.forEach(inp => {
         inp.disabled = !IS_EDIT_MODE;
         if (IS_EDIT_MODE) {
           inp.classList.remove('opacity-75', 'cursor-not-allowed', 'bg-slate-200');
@@ -603,7 +623,8 @@
         ic: p.ic,
         nama: p.nama,
         gelanggang: p.gelanggang,
-        starred: false
+        starred: false,
+        remark: ""
       }));
 
       const penguji = document.getElementById('namaPenguji').value.trim();
@@ -635,7 +656,10 @@
           document.getElementById('infoSheetBorang').innerText = "Helaian: " + CURRENT_SHEET_TITLE;
           
           if (data.pesilat && data.pesilat.length > 0) {
-            PESILAT_TERPILIH = data.pesilat;
+            PESILAT_TERPILIH = data.pesilat.map(p => ({
+              ...p,
+              remark: p.remark || ""
+            }));
           }
 
           IS_EDIT_MODE = false;
@@ -652,6 +676,12 @@
       }
     }
 
+    function ubahRemarkPesilat(pIdx, nilai) {
+      if (!PESILAT_TERPILIH[pIdx]) return;
+      PESILAT_TERPILIH[pIdx].remark = nilai;
+      simpanSesiTempatan();
+    }
+
     function binaBorangMarkah(kriteriaObj) {
       const container = document.getElementById('papanPenilaianContainer');
       const kriteria = kriteriaObj.kriteria || ["Penilaian Umum"];
@@ -666,6 +696,7 @@
 
       container.innerHTML = PESILAT_TERPILIH.map((p, pIdx) => {
         const isStarred = p.starred || false;
+        const remarkVal = escapeHtmlAttr(p.remark || "");
         return `
         <div id="pesilatRow_${pIdx}"
              draggable="${IS_EDIT_MODE ? 'true' : 'false'}"
@@ -730,6 +761,22 @@
                        placeholder="0">
               </div>
             `).join('')}
+
+            <!-- KOTAK REMARK / NOTE PENGUJI -->
+            <div class="bg-white p-2 rounded-lg border border-slate-200 min-w-[170px] w-48 flex-shrink-0 shadow-sm">
+              <div class="text-[11px] font-bold text-slate-700 leading-tight mb-1 h-8 flex items-center justify-center gap-1">
+                <span>📝 Remark / Catatan</span>
+              </div>
+              <div class="text-[10px] text-slate-400 mb-1 font-semibold text-center">Nota Penguji</div>
+              <input type="text"
+                     id="inputRemark_${pIdx}"
+                     data-pidx="${pIdx}"
+                     value="${remarkVal}"
+                     oninput="ubahRemarkPesilat(${pIdx}, this.value)"
+                     ${IS_EDIT_MODE ? '' : 'disabled'}
+                     placeholder="Catatan..."
+                     class="inputRemarkPesilat w-full border border-slate-300 rounded p-1 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none bg-slate-50 focus:bg-white placeholder-slate-300">
+            </div>
           </div>
 
           <div class="w-20 flex-shrink-0 bg-amber-50 border border-amber-200 rounded-lg p-2 text-center shadow-inner">
@@ -767,6 +814,10 @@
         const inputs = document.querySelectorAll(`.inputMarkah_${idx}`);
         if (inputs.length > 0) {
           markahSimpanan[p.ic] = Array.from(inputs).map(i => i.value);
+        }
+        const remInp = document.getElementById(`inputRemark_${idx}`);
+        if (remInp) {
+          PESILAT_TERPILIH[idx].remark = remInp.value;
         }
       });
 
@@ -887,6 +938,10 @@
         if (inputs.length > 0) {
           markahSimpanan[p.ic] = Array.from(inputs).map(i => i.value);
         }
+        const remInp = document.getElementById(`inputRemark_${idx}`);
+        if (remInp) {
+          PESILAT_TERPILIH[idx].remark = remInp.value;
+        }
       });
 
       binaBorangMarkah(kriteriaObj);
@@ -955,11 +1010,15 @@
       const dataMarkah = PESILAT_TERPILIH.map((p, pIdx) => {
         const inputs = document.querySelectorAll(`.inputMarkah_${pIdx}`);
         const markahArr = Array.from(inputs).map(i => Number(i.value) || 0);
+        const remInp = document.getElementById(`inputRemark_${pIdx}`);
+        const remarkStr = remInp ? remInp.value.trim() : (p.remark || "");
+
         return {
           nama: p.nama,
           ic: p.ic,
           gelanggang: p.gelanggang,
           starred: p.starred || false,
+          remark: remarkStr,
           markahArray: markahArr,
           jumlah: markahArr.reduce((a, b) => a + b, 0)
         };
@@ -986,6 +1045,7 @@
           }
           PESILAT_TERPILIH = PESILAT_TERPILIH.map((p, idx) => ({
             ...p,
+            remark: dataMarkah[idx].remark,
             markahArray: dataMarkah[idx].markahArray,
             jumlah: dataMarkah[idx].jumlah
           }));
@@ -995,7 +1055,7 @@
             statusEl.innerText = "✅ Disimpan ke Helaian";
             setTimeout(() => statusEl.innerText = "", 3000);
           }
-          alert("✅ Rekod markah berjaya disimpan dan borang telah dikunci.");
+          alert("✅ Rekod markah & catatan berjaya disimpan dan borang telah dikunci.");
           hantarLogPenguji();
         } else {
           alert("Gagal menyimpan markah: " + data.message);
@@ -1068,6 +1128,7 @@
             nama, 
             gelanggang, 
             starred: false,
+            remark: "",
             markahArray: emptyScores,
             jumlah: 0
           });
@@ -1079,19 +1140,23 @@
 
     function kemaskiniPesilatSesi() {
       const markahSediaAda = {};
+      const remarkSediaAda = {};
       PESILAT_TERPILIH.forEach((p, idx) => {
         const inputs = document.querySelectorAll(`.inputMarkah_${idx}`);
         if (inputs.length > 0) {
           markahSediaAda[String(p.ic)] = Array.from(inputs).map(i => i.value);
         }
+        const remInp = document.getElementById(`inputRemark_${idx}`);
+        remarkSediaAda[String(p.ic)] = remInp ? remInp.value : (p.remark || "");
       });
 
       PESILAT_TERPILIH = MODAL_TEMP_PESILAT.map(p => {
         const icKey = String(p.ic);
-        if (markahSediaAda[icKey]) {
-          return { ...p, markahArray: markahSediaAda[icKey] };
-        }
-        return p;
+        return {
+          ...p,
+          markahArray: markahSediaAda[icKey] || p.markahArray,
+          remark: remarkSediaAda[icKey] !== undefined ? remarkSediaAda[icKey] : (p.remark || "")
+        };
       });
 
       const tp = document.getElementById('pilihTaliPinggang').value;
@@ -1113,12 +1178,15 @@
         tp: document.getElementById('pilihTaliPinggang').value,
         kump: document.getElementById('kumpulanUjian').value,
         pesilat: PESILAT_TERPILIH,
-        inputs: {}
+        inputs: {},
+        remarks: {}
       };
 
       PESILAT_TERPILIH.forEach((p, pIdx) => {
         const inputs = document.querySelectorAll(`.inputMarkah_${pIdx}`);
         draftData.inputs[p.ic] = Array.from(inputs).map(i => i.value);
+        const remInp = document.getElementById(`inputRemark_${pIdx}`);
+        draftData.remarks[p.ic] = remInp ? remInp.value : (p.remark || "");
       });
 
       localStorage.setItem('SILAT_DRAFT_SESSION', JSON.stringify(draftData));
@@ -1166,7 +1234,10 @@
     
       if (draft.kump) document.getElementById('kumpulanUjian').value = draft.kump;
       if (draft.pesilat) {
-        PESILAT_TERPILIH = draft.pesilat;
+        PESILAT_TERPILIH = draft.pesilat.map(p => ({
+          ...p,
+          remark: (draft.remarks && draft.remarks[p.ic] !== undefined) ? draft.remarks[p.ic] : (p.remark || "")
+        }));
         PILIHAN_STEP2_ICS = new Set(PESILAT_TERPILIH.map(p => String(p.ic)));
       }
       
@@ -1221,6 +1292,7 @@
             ic: p.ic,
             gelanggang: p.gelanggang,
             starred: Boolean(p.starred),
+            remark: p.remark || "",
             markahArray: Array.isArray(p.markahArray) ? p.markahArray : [],
             jumlah: Number(p.jumlah) || 0
           }));
@@ -1251,12 +1323,15 @@
         const currentJumlah = jumlahEl ? Number(jumlahEl.innerText) || 0 : (p.jumlah || 0);
         const inputs = document.querySelectorAll(`.inputMarkah_${pIdx}`);
         const markahArr = inputs.length > 0 ? Array.from(inputs).map(i => Number(i.value) || 0) : (p.markahArray || []);
+        const remInp = document.getElementById(`inputRemark_${pIdx}`);
+        const remarkStr = remInp ? remInp.value.trim() : (p.remark || "");
         
         return {
           nama: p.nama,
           ic: p.ic,
           gelanggang: p.gelanggang,
           starred: p.starred || false,
+          remark: remarkStr,
           markahArray: markahArr,
           jumlah: currentJumlah
         };
