@@ -6,7 +6,6 @@
   <title>Sistem Penilaian Ujian Kenaikan Tali Pinggang</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    /* Fallback CSS sekiranya Tailwind CDN gagal / lambat dimuatkan */
     .hidden { display: none !important; }
     .fixed { position: fixed; }
     .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
@@ -464,7 +463,7 @@
   </footer>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwbrfeL6cAlqiKhbwfD299zDTaKDWaTjbA0uieaMCkVP8boSwwCwtFvbsDvAAIRB9v/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwGbhjWLJrsU50sYZ6E8Dx4G8Wfpx2_lkaSi5lZ1sh4zMZYksf7XoLLpuq4kbZf-GE3hQ/exec";
     const SISTEM_PASSWORD = "wpkl";
     const HOLD_DELAY_MS = 450;
 
@@ -498,6 +497,46 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
+    }
+
+    function bersihkanDrafTempatanSepenuhnya() {
+      localStorage.removeItem('SILAT_DRAFT_SESSION');
+      localStorage.removeItem('SILAT_STEP3_ENTERED_AT');
+      step3EnteredAt = 0;
+
+      PESILAT_TERPILIH = [];
+      PILIHAN_STEP2_ICS = new Set();
+      MODAL_TEMP_PESILAT = [];
+      CURRENT_SHEET_TITLE = "";
+      CURRENT_SHEET_VERSION = 0;
+      IS_EDIT_MODE = false;
+      ACTIVE_REMARK_PIDX = null;
+
+      document.getElementById('namaPenguji').value = '';
+      document.getElementById('pilihTaliPinggang').value = '';
+      document.getElementById('kumpulanUjian').value = '';
+      document.getElementById('infoSheetBorang').innerText = '';
+
+      const papanContainer = document.getElementById('papanPenilaianContainer');
+      if (papanContainer) papanContainer.innerHTML = '';
+
+      const senaraiContainer = document.getElementById('senaraiPesilatContainer');
+      if (senaraiContainer) senaraiContainer.innerHTML = '';
+
+      kemaskiniJumlahTaliPinggang('', 0, 0);
+      tunjukLangkah(1, false);
+    }
+
+    async function semakResetTertundaDariServer() {
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=checkReset&deviceId=${encodeURIComponent(DEVICE_ID)}`);
+        const data = await res.json();
+        if (data && data.forceReset === true) {
+          bersihkanDrafTempatanSepenuhnya();
+          return true;
+        }
+      } catch (e) {}
+      return false;
     }
 
     function kemaskiniJumlahTaliPinggang(tp, jumlahDitanda, jumlahPenuh) {
@@ -572,31 +611,7 @@
       showLoading("Sedang menamatkan sesi ujian...");
 
       try {
-        localStorage.removeItem('SILAT_DRAFT_SESSION');
-        localStorage.removeItem('SILAT_STEP3_ENTERED_AT');
-        step3EnteredAt = 0;
-
-        PESILAT_TERPILIH = [];
-        PILIHAN_STEP2_ICS = new Set();
-        MODAL_TEMP_PESILAT = [];
-        CURRENT_SHEET_TITLE = "";
-        CURRENT_SHEET_VERSION = 0;
-        IS_EDIT_MODE = false;
-        ACTIVE_REMARK_PIDX = null;
-
-        document.getElementById('namaPenguji').value = '';
-        document.getElementById('pilihTaliPinggang').value = '';
-        document.getElementById('kumpulanUjian').value = '';
-        document.getElementById('infoSheetBorang').innerText = '';
-
-        const papanContainer = document.getElementById('papanPenilaianContainer');
-        if (papanContainer) papanContainer.innerHTML = '';
-
-        const senaraiContainer = document.getElementById('senaraiPesilatContainer');
-        if (senaraiContainer) senaraiContainer.innerHTML = '';
-
-        kemaskiniJumlahTaliPinggang('', 0, 0);
-        tunjukLangkah(1, false);
+        bersihkanDrafTempatanSepenuhnya();
         await hantarLogPenguji();
       } finally {
         hideLoading();
@@ -607,7 +622,11 @@
       semakStatusAuth();
       document.getElementById('devIdTag').innerText = "ID: " + DEVICE_ID;
       await muatDataAwal();
-      semakDanMuatDrafAutomatis();
+      const wasReset = await semakResetTertundaDariServer();
+      if (!wasReset) {
+        semakDanMuatDrafAutomatis();
+      }
+      await hantarLogPenguji();
       setInterval(pingStatusAndNotif, 5000);
     };
 
@@ -1034,7 +1053,6 @@
               <span class="drag-handle-pesilat select-none text-base leading-none h-6 inline-flex items-center flex-shrink-0 ${IS_EDIT_MODE ? 'cursor-grab active:cursor-grabbing text-slate-400 hover:text-amber-600' : 'opacity-30 cursor-not-allowed text-slate-400'}"
                     title="Tahan dan tarik untuk menyusun semula kedudukan">⠿</span>
 
-              <!-- Lajur 1: Bintang di atas, Nota sejajar di bawah -->
               <div class="flex flex-col items-center gap-1 flex-shrink-0">
                 <button type="button"
                         id="btnStar_${pIdx}"
@@ -1053,10 +1071,8 @@
                 </button>
               </div>
 
-              <!-- Lajur 2: Nombor #1 -->
               <span class="w-6 font-black text-amber-700 leading-snug flex-shrink-0">#${pIdx + 1}</span>
 
-              <!-- Lajur 3: Nama, No. IC, dan Gelanggang sejajar antara satu sama lain -->
               <div class="flex-1 min-w-0 space-y-1">
                 <div class="font-bold text-slate-800 leading-snug break-words min-h-[1.5rem]">${escapeHtmlText(p.nama)}</div>
                 <div class="text-[11px] text-slate-600 font-mono font-semibold break-all leading-tight">
@@ -1076,7 +1092,6 @@
             </div>
           </div>
 
-          <!-- KRITERIA TALI PINGGANG BOLEH SCROLL MENDATAR -->
           <div class="flex-1 flex items-center gap-2 overflow-x-auto py-1 min-w-0">
             ${kriteria.map((k, kIdx) => `
               <div class="bg-white p-2 rounded-lg border border-slate-200 min-w-[90px] flex-1 text-center shadow-sm flex-shrink-0">
@@ -1101,7 +1116,6 @@
             `).join('')}
           </div>
 
-          <!-- JUMLAH TETAP DI SEBELAH KANAN -->
           <div class="w-20 flex-shrink-0 bg-amber-50 border border-amber-200 rounded-lg p-2 text-center shadow-inner">
             <span class="text-[10px] font-bold text-amber-800 uppercase block">Jumlah</span>
             <span id="jumlahMarkah_${pIdx}" class="text-lg font-black text-amber-700">0</span>
@@ -1737,30 +1751,8 @@
         const data = await res.json();
         
         if (data.forceReset || data.status === 'RESET_REQUESTED' || data.reset === true) {
-          localStorage.removeItem('SILAT_DRAFT_SESSION');
+          bersihkanDrafTempatanSepenuhnya();
           localStorage.removeItem('SILAT_AUTH_OK');
-          localStorage.removeItem('SILAT_STEP3_ENTERED_AT');
-          step3EnteredAt = 0;
-          
-          PESILAT_TERPILIH = [];
-          PILIHAN_STEP2_ICS = new Set();
-          MODAL_TEMP_PESILAT = [];
-          CURRENT_SHEET_TITLE = "";
-          CURRENT_SHEET_VERSION = 0;
-          IS_EDIT_MODE = false;
-          ACTIVE_REMARK_PIDX = null;
-          
-          document.getElementById('namaPenguji').value = '';
-          document.getElementById('pilihTaliPinggang').value = '';
-          document.getElementById('kumpulanUjian').value = '';
-          
-          const papanContainer = document.getElementById('papanPenilaianContainer');
-          if (papanContainer) papanContainer.innerHTML = '';
-          
-          const senaraiContainer = document.getElementById('senaraiPesilatContainer');
-          if (senaraiContainer) senaraiContainer.innerHTML = '';
-          
-          tunjukLangkah(1, false);
           semakStatusAuth();
           return;
         }
