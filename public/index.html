@@ -163,7 +163,7 @@
       <div class="flex justify-between items-center border-b border-slate-200 pb-1.5 flex-shrink-0 gap-2">
         <div class="flex items-center gap-2 flex-wrap">
           <h3 class="text-sm sm:text-lg font-bold text-slate-800">Pengurusan Peserta Dalam Sesi</h3>
-          <span id="jumlahPesilatModalBadge" class="text-[11px] bg-amber-100 text-amber-800 border border-amber-200 font-bold px-2.5 py-0.5 rounded-full">Jumlah Peserta : 0/0</span>
+          <span id="jumlahPesilatModalBadge" class="text-[11px] bg-amber-100 text-amber-800 border border-amber-200 font-bold px-2.5 py-0.5 rounded-full">Jumlah Peserta : 0 / 0</span>
         </div>
         <button onclick="tutupModalPesilat()" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none px-1">&times;</button>
       </div>
@@ -252,7 +252,7 @@
         </h2>
         <div class="flex items-center gap-2 flex-wrap">
           <span id="labelTaliPinggangDipilih" class="text-xs bg-amber-100 text-amber-800 border border-amber-200 font-bold px-3 py-1 rounded-full"></span>
-          <span id="jumlahPesilatLangkah2Badge" class="text-xs bg-slate-200 text-slate-800 border border-slate-300 font-bold px-3 py-1 rounded-full">Jumlah Peserta : 0/0</span>
+          <span id="jumlahPesilatLangkah2Badge" class="text-xs bg-slate-200 text-slate-800 border border-slate-300 font-bold px-3 py-1 rounded-full">Jumlah Peserta : 0 / 0</span>
         </div>
       </div>
 
@@ -351,8 +351,7 @@
     function kemaskiniJumlahTaliPinggang(tp, jumlahDitanda, jumlahPenuh) {
       const total = typeof jumlahPenuh === 'number' ? jumlahPenuh : 0;
       const ditanda = typeof jumlahDitanda === 'number' ? jumlahDitanda : 0;
-      const prefix = tp ? `${tp} | ` : '';
-      const teks = `${prefix}Jumlah Peserta : ${ditanda}/${total}`;
+      const teks = `Jumlah Peserta : ${ditanda} / ${total}`;
 
       const badgeStep2 = document.getElementById('jumlahPesilatLangkah2Badge');
       if (badgeStep2) {
