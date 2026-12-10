@@ -811,7 +811,7 @@
                     class="drag-handle-pesilat select-none text-base leading-none h-6 inline-flex items-center flex-shrink-0 touch-none ${IS_EDIT_MODE ? 'cursor-grab active:cursor-grabbing text-slate-400 hover:text-amber-600' : 'opacity-30 cursor-not-allowed text-slate-400'}"
                     title="Tarik untuk menyusun semula kedudukan">⠿</span>
 
-              <!-- Lajur Kiri: Bintang di atas, Nota sejajar di bawah -->
+              <!-- Lajur 1: Bintang di atas, Nota sejajar di bawah -->
               <div class="flex flex-col items-center gap-1 flex-shrink-0">
                 <button type="button"
                         id="btnStar_${pIdx}"
@@ -830,12 +830,12 @@
                 </button>
               </div>
 
-              <!-- Lajur Kanan: Nama (#1 + Nama), No. IC, dan Gelanggang sejajar -->
+              <!-- Lajur 2: Nombor #1 -->
+              <span class="w-6 font-black text-amber-700 leading-snug flex-shrink-0">#${pIdx + 1}</span>
+
+              <!-- Lajur 3: Nama, No. IC, dan Gelanggang sejajar antara satu sama lain -->
               <div class="flex-1 min-w-0 space-y-1">
-                <div class="flex items-start gap-1 min-h-[1.5rem]">
-                  <span class="font-black text-amber-700 leading-snug flex-shrink-0">#${pIdx + 1}</span>
-                  <div class="font-bold text-slate-800 leading-snug break-words">${escapeHtmlText(p.nama)}</div>
-                </div>
+                <div class="font-bold text-slate-800 leading-snug break-words min-h-[1.5rem]">${escapeHtmlText(p.nama)}</div>
                 <div class="text-[11px] text-slate-600 font-mono font-semibold break-all leading-tight">
                   ${escapeHtmlText(p.ic)}
                 </div>
