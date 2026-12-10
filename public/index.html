@@ -494,6 +494,25 @@
       setModEdit(true);
     }
 
+    function kemaskiniPenandaStarUI(pIdx, isStarred) {
+      const btn = document.getElementById(`btnStar_${pIdx}`);
+      if (!btn) return;
+
+      btn.innerHTML = isStarred ? '⭐' : '☆';
+      btn.title = isStarred ? 'Batalkan Tanda Peserta Cemerlang' : 'Tandakan Peserta Cemerlang';
+
+      const baseClass = "btn-star-pesilat inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold border focus:outline-none transition flex-shrink-0";
+      const colorClass = isStarred
+        ? "bg-amber-400 border-amber-500 text-slate-950 shadow-sm hover:bg-amber-300"
+        : "bg-white border-slate-300 text-amber-500 hover:border-amber-400";
+      const stateClass = IS_EDIT_MODE
+        ? "cursor-pointer hover:scale-105"
+        : "opacity-45 cursor-not-allowed";
+
+      btn.disabled = !IS_EDIT_MODE;
+      btn.className = `${baseClass} ${colorClass} ${stateClass}`;
+    }
+
     function kemaskiniPenandaRemarkUI(pIdx, adaRemark) {
       const btn = document.getElementById(`btnRemark_${pIdx}`);
       if (!btn) return;
@@ -526,14 +545,6 @@
         }
       });
 
-      const starBtns = document.querySelectorAll('.btn-star-pesilat');
-      starBtns.forEach(btn => {
-        btn.disabled = !IS_EDIT_MODE;
-        btn.classList.toggle('opacity-45', !IS_EDIT_MODE);
-        btn.classList.toggle('cursor-not-allowed', !IS_EDIT_MODE);
-        btn.classList.toggle('cursor-pointer', IS_EDIT_MODE);
-      });
-
       const moveBtns = document.querySelectorAll('.btn-gerak-pesilat');
       moveBtns.forEach(btn => {
         btn.disabled = !IS_EDIT_MODE;
@@ -542,6 +553,7 @@
       });
 
       PESILAT_TERPILIH.forEach((p, pIdx) => {
+        kemaskiniPenandaStarUI(pIdx, Boolean(p.starred));
         kemaskiniPenandaRemarkUI(pIdx, String(p.remark || '').trim().length > 0);
       });
 
@@ -779,7 +791,7 @@
       });
 
       container.innerHTML = PESILAT_TERPILIH.map((p, pIdx) => {
-        const isStarred = p.starred || false;
+        const isStarred = Boolean(p.starred);
 
         return `
         <div id="pesilatRow_${pIdx}"
@@ -802,9 +814,10 @@
               <!-- Lajur Kiri: Bintang di atas, Nota sejajar di bawah -->
               <div class="flex flex-col items-center gap-1 flex-shrink-0">
                 <button type="button"
+                        id="btnStar_${pIdx}"
                         onclick="toggleStarPesilat(${pIdx})"
                         ${IS_EDIT_MODE ? '' : 'disabled'}
-                        class="btn-star-pesilat inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold border border-slate-300 bg-white text-amber-500 hover:border-amber-400 focus:outline-none transition flex-shrink-0 ${IS_EDIT_MODE ? 'cursor-pointer hover:scale-105' : 'opacity-45 cursor-not-allowed'}"
+                        class="btn-star-pesilat inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold border focus:outline-none transition flex-shrink-0 ${isStarred ? 'bg-amber-400 border-amber-500 text-slate-950 shadow-sm hover:bg-amber-300' : 'bg-white border-slate-300 text-amber-500 hover:border-amber-400'} ${IS_EDIT_MODE ? 'cursor-pointer hover:scale-105' : 'opacity-45 cursor-not-allowed'}"
                         title="${isStarred ? 'Batalkan Tanda Peserta Cemerlang' : 'Tandakan Peserta Cemerlang'}">
                   ${isStarred ? '⭐' : '☆'}
                 </button>
@@ -876,6 +889,7 @@
       }).join('');
 
       PESILAT_TERPILIH.forEach((p, pIdx) => {
+        kemaskiniPenandaStarUI(pIdx, Boolean(p.starred));
         kemaskiniPenandaRemarkUI(pIdx, String(p.remark || '').trim().length > 0);
         if (markahSimpanan[p.ic]) {
           const inputs = document.querySelectorAll(`.inputMarkah_${pIdx}`);
@@ -1005,36 +1019,25 @@
 
     function toggleStarPesilat(pIdx) {
       if (!IS_EDIT_MODE) return;
-      const isCurrentlyStarred = PESILAT_TERPILIH[pIdx].starred;
+      const isCurrentlyStarred = Boolean(PESILAT_TERPILIH[pIdx]?.starred);
       
-      PESILAT_TERPILIH.forEach(p => p.starred = false);
+      PESILAT_TERPILIH.forEach((p, idx) => {
+        p.starred = false;
+        kemaskiniPenandaStarUI(idx, false);
+        const rowEl = document.getElementById(`pesilatRow_${idx}`);
+        if (rowEl) {
+          rowEl.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50/70');
+        }
+      });
 
-      if (!isCurrentlyStarred) {
+      if (!isCurrentlyStarred && PESILAT_TERPILIH[pIdx]) {
         PESILAT_TERPILIH[pIdx].starred = true;
+        kemaskiniPenandaStarUI(pIdx, true);
+        const rowEl = document.getElementById(`pesilatRow_${pIdx}`);
+        if (rowEl) {
+          rowEl.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50/70');
+        }
       }
-
-      const tp = document.getElementById('pilihTaliPinggang').value;
-      const kriteriaObj = DB_TETAPAN[tp] || { kriteria: ["Penilaian Umum"], markahMaks: [100] };
-      
-      const markahSimpanan = {};
-      PESILAT_TERPILIH.forEach((p, idx) => {
-        const inputs = document.querySelectorAll(`.inputMarkah_${idx}`);
-        if (inputs.length > 0) {
-          markahSimpanan[p.ic] = Array.from(inputs).map(i => i.value);
-        }
-      });
-
-      binaBorangMarkah(kriteriaObj);
-
-      PESILAT_TERPILIH.forEach((p, idx) => {
-        if (markahSimpanan[p.ic]) {
-          const inputs = document.querySelectorAll(`.inputMarkah_${idx}`);
-          inputs.forEach((inp, i) => {
-            if (markahSimpanan[p.ic][i] !== undefined) inp.value = markahSimpanan[p.ic][i];
-          });
-          kiraJumlahPesilat(idx);
-        }
-      });
 
       simpanSesiTempatan();
       hantarLogPenguji();
